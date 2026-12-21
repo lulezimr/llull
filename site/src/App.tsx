@@ -1,78 +1,490 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-} from "react"
+import { useEffect, useRef, useState } from "react"
+import type { PointerEvent as ReactPointerEvent, ReactNode } from "react"
+import { lyrics, official, releases, spotify, subscribe, videos, youtube } from "./music"
+import type { Lyric, Release, Video } from "./music"
 import { visualIdentityProjects } from "./data/visualIdentityProjects"
 
-const tracks = [
-  {
-    id: "ZYm_3KhlLcI",
-    title: "A Dried-Up Sea",
-    type: "Single",
-    duration: "—",
-    image: "https://i.ytimg.com/vi/ZYm_3KhlLcI/maxresdefault.jpg",
-  },
-  {
-    id: "L31JqlgTl3w",
-    title: "Fading Out Inside",
-    type: "Single",
-    duration: "3:27",
-    image: "/media/music-cover.png",
-  },
-  {
-    id: "PH1_CMg51JU",
-    title: "Numb",
-    type: "Single",
-    duration: "3:23",
-    image: "/media/numb.jpg",
-  },
-  {
-    id: "Fr8tx_VWbpk",
-    title: "Silence",
-    type: "Demo",
-    duration: "3:12",
-    image: "/media/silence.jpg",
-  },
-  {
-    id: "zZs-NeIxpUA",
-    title: "I Remain",
-    type: "Demo",
-    duration: "3:45",
-    image: "/media/i-remain.jpg",
-  },
+const frame = "mx-auto w-full px-5 sm:px-9 lg:px-[4%]"
+const meta = "font-mono text-sm font-medium uppercase tracking-[.12em]"
+const headline = "text-[clamp(3rem,8.2vw,8.8rem)] font-bold leading-[.89] tracking-[-.087em]"
+const textLink = "inline-flex min-h-11 items-center gap-2 font-mono text-sm uppercase tracking-wide transition-colors hover:text-lilac"
+const outline = "inline-flex min-h-12 items-center justify-center gap-3 border border-line px-4 font-mono text-sm uppercase tracking-wide transition-colors hover:border-lilac hover:text-lilac"
+const solid = "inline-flex min-h-12 items-center justify-center gap-4 bg-signal px-5 font-mono text-sm font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[#5940d7]"
+const nav = [["Music", "music"], ["Videos", "videos"], ["Visuals", "visuals"], ["Lyrics", "lyrics"], ["About", "about"]]
+const latest = releases[0]
+const archive = [
+  { title: "Studio session", kind: "Recording photograph", image: "studio.webp" },
+  { title: "Fading Out Inside", kind: "Single artwork", image: "fading.jpg" },
+  { title: "A Dried-Up Sea", kind: "Video still", image: `${videos[0].id}.jpg` },
+  { title: "Numb", kind: "Single artwork", image: "numb.jpg" },
 ]
+type Archive = (typeof archive)[number]
+type View = { kind: "release"; item: Release } | { kind: "video"; item: Video } | { kind: "lyric"; item: Lyric } | { kind: "art"; item: Archive }
 
-const practices = [
-  {
-    number: "01",
-    title: "Visual identities",
-    note: "Identity systems, visual languages and communication with a clear point of view.",
-    href: "/work/visual-identities/",
-  },
-  {
-    number: "02",
-    title: "Digital experiences",
-    note: "Interfaces, products and visual systems designed to move naturally on screen.",
-  },
-  {
-    number: "03",
-    title: "Editorial & data",
-    note: "Publications, information design and complex stories made clear and legible.",
-  },
-]
-
-function subscribeMediaQuery(media: MediaQueryList, listener: () => void) {
-  if (typeof media.addEventListener === "function") {
-    media.addEventListener("change", listener)
-    return () => media.removeEventListener("change", listener)
+function Icon({ name, size = 18 }: { name: "up" | "down" | "right" | "play" | "pause" | "close" | "menu" | "spotify" | "youtube"; size?: number }) {
+  const geometry = {
+    up: <path d="M6 18 18 6M7 6h11v11" />,
+    down: <path d="M12 4v16m-6-6 6 6 6-6" />,
+    right: <path d="M4 12h16m-6-6 6 6-6 6" />,
+    play: <path d="m9 5 11 7-11 7Z" fill="currentColor" stroke="none" />,
+    pause: <path d="M9 5v14m6-14v14" />,
+    close: <path d="m6 6 12 12M18 6 6 18" />,
+    menu: <path d="M3 8h18M3 16h18" />,
+    spotify: <><circle cx="12" cy="12" r="9" /><path d="M7 10c3.6-1.1 7.5-.7 10.5 1.1M8 13c2.7-.8 5.9-.5 8.4.9M9 15.7c2-.6 4.1-.4 6 .6" /></>,
+    youtube: <><rect x="3" y="6" width="18" height="12" rx="3" /><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none" /></>,
   }
-
-  media.addListener(listener)
-  return () => media.removeListener(listener)
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{geometry[name]}</svg>
 }
 
+function External({ href, children, className = textLink }: { href: string; children: ReactNode; className?: string }) {
+  return <a className={className} href={href} target="_blank" rel="noreferrer">{children}<Icon name="up" size={16} /></a>
+}
+
+function Photo({ image, alt, className = "", eager = false, fit = "object-cover" }: { image: string; alt: string; className?: string; eager?: boolean; fit?: string }) {
+  const [broken, setBroken] = useState(false)
+  return <div className={`relative isolate overflow-hidden bg-[#211d28] ${className}`}>
+    {!broken ? <img src={`/media/${image}`} alt={alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} onError={() => setBroken(true)} className={`absolute inset-0 block size-full ${fit}`} /> :
+      <div role={alt ? "img" : undefined} aria-label={alt ? `${alt} — image unavailable` : undefined} className="grid size-full place-items-center bg-[repeating-linear-gradient(135deg,#211d28_0px,#211d28_16px,#272130_16px,#272130_17px)] p-4 text-center font-mono text-sm text-lilac">Image unavailable</div>}
+  </div>
+}
+
+function Signal({ className = "" }: { className?: string }) {
+  return <svg viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true" className={className}>
+    <path d="M0 20h300" stroke="currentColor" strokeOpacity=".24" />
+    {waveTraces.map((path, i) => <path key={path} d={path} fill="none" stroke="currentColor" strokeOpacity={i ? ".43" : "1"} vectorEffect="non-scaling-stroke" strokeWidth={i ? "1" : "1.4"} className={`origin-center motion-safe:animate-wave motion-paused:[animation-play-state:paused] ${i ? "[animation-delay:-2.1s]" : ""}`} />)}
+  </svg>
+}
+
+const waveTraces = [0, 1].map((layer) => Array.from({ length: 151 }, (_, i) => {
+  const envelope = Math.sin(Math.PI * i / 150) ** 1.85
+  const carrier = 8 * Math.sin(i * .39 + layer * 2.4) + 4.7 * Math.sin(i * .88 + layer * .8) + 3.3 * Math.sin(i * .17 - layer)
+  return `${i === 0 ? "M" : "L"}${i * 2},${(20 + envelope * carrier).toFixed(2)}`
+}).join(" "))
+
+function Wordmark({ large = false }: { large?: boolean }) {
+  return <span aria-hidden="true" className="inline-flex items-center gap-3">
+    <span className={`leading-none font-bold tracking-[-.115em] ${large ? "text-6xl" : "text-[41px]"}`}>llull</span>
+    <span className={`flex items-center gap-[3px] border-l border-line pl-2.5 ${large ? "scale-125 origin-left" : ""}`}>
+      {[7, 12, 17, 11, 14, 6].map((height, i) => <span key={i} className={`w-[2px] rounded-full motion-safe:animate-meter motion-paused:[animation-play-state:paused] ${i % 3 === 1 ? "bg-lilac" : "bg-signal"}`} style={{ height, animationDelay: `${-i * .27}s`, animationDuration: `${1.45 + (i % 3) * .36}s` }} />)}
+    </span>
+  </span>
+}
+
+function Vinyl() {
+  return <figure className="relative mx-auto w-full min-w-0 sm:max-w-[425px] lg:mx-0 lg:max-w-[clamp(480px,39vw,680px)] lg:justify-self-end xl:mr-[2vw] 2xl:mr-[3vw]">
+    <div className="relative isolate mx-auto aspect-square w-[min(100%,270px)] sm:w-full">
+      <span aria-hidden="true" className="absolute inset-[4%] rounded-full bg-[#5940bf]/40 blur-3xl" />
+      <svg aria-hidden="true" viewBox="0 0 540 540" className="pointer-events-none absolute inset-0 size-full text-lilac" fill="none">
+        <circle cx="270" cy="270" r="263" stroke="currentColor" strokeOpacity=".26" strokeDasharray="1 7" />
+        <circle cx="270" cy="270" r="254" stroke="currentColor" strokeOpacity=".18" />
+        <path d="M16 55V16h39m430 0h39v39m0 430v39h-39m-430 0H16v-39M270 0v17m0 506v17M0 270h17m506 0h17" stroke="currentColor" strokeOpacity=".44" />
+      </svg>
+      <div className="absolute inset-[5%] rounded-full shadow-[0_18px_40px_#000b,0_0_0_1px_#7561b089]">
+        <div className="absolute inset-0 rounded-full motion-safe:animate-platter motion-paused:[animation-play-state:paused]">
+          <svg aria-hidden="true" viewBox="0 0 500 500" className="block size-full overflow-visible">
+            <defs>
+              <radialGradient id="vinyl-press">
+                <stop stopColor="#3b3154" />
+                <stop offset=".46" stopColor="#211d2a" />
+                <stop offset=".69" stopColor="#17151d" />
+                <stop offset=".92" stopColor="#111017" />
+                <stop offset=".982" stopColor="#24212d" />
+                <stop offset="1" stopColor="#0d0c10" />
+              </radialGradient>
+              <linearGradient id="vinyl-label" x2=".82" y2="1">
+                <stop stopColor="#a48aff" />
+                <stop offset=".46" stopColor="#785bf5" />
+                <stop offset="1" stopColor="#5136b9" />
+              </linearGradient>
+              <pattern id="vinyl-paper" patternUnits="userSpaceOnUse" width="4" height="4">
+                <circle cx="1" cy="1" r=".45" fill="#fff" opacity=".32" />
+                <circle cx="2.5" cy="3.2" r=".6" fill="#140c31" opacity=".32" />
+              </pattern>
+            </defs>
+            <circle cx="250" cy="250" r="249" fill="url(#vinyl-press)" />
+            {Array.from({ length: 77 }, (_, i) => <circle key={i} cx="250" cy="250" r={86 + i * 2.08} fill="none" stroke={i % 4 === 0 ? "#9a88bc" : "#07060a"} strokeWidth={i % 6 === 0 ? "1.25" : ".7"} strokeOpacity={i % 4 === 0 ? ".31" : ".7"} />)}
+            {[102, 154, 199, 240].map((radius, i) => <circle key={radius} cx="250" cy="250" r={radius} fill="none" stroke="#c3b2ec" strokeOpacity=".22" strokeWidth={i === 3 ? 2 : 1} strokeDasharray={`${105 + i * 23} ${19 + i * 17} ${12 + i * 4} 730`} transform={`rotate(${36 + i * 73} 250 250)`} />)}
+            <circle cx="250" cy="250" r="245" fill="none" stroke="#a489cc" strokeOpacity=".32" />
+            <circle cx="250" cy="250" r="79" fill="url(#vinyl-label)" stroke="#ad98ff" strokeWidth="1.3" />
+            <circle cx="250" cy="250" r="78" fill="url(#vinyl-paper)" />
+            <circle cx="250" cy="250" r="71" fill="none" stroke="#23134b" strokeDasharray="1 3" opacity=".76" />
+            <path d="M196 263h108m-83-47h58" stroke="#221344" strokeOpacity=".55" />
+            <text x="250" y="210" textAnchor="middle" className="fill-[#1a112d] font-mono text-[9px] font-semibold tracking-[.18em]">DIGITAL SLEEVE</text>
+            <text x="250" y="249" textAnchor="middle" className="fill-[#120c21] font-sans text-[47px] font-bold tracking-[-.11em]">llull</text>
+            <circle cx="250" cy="263" r="6" fill="#110d17" />
+            <circle cx="249" cy="261.5" r="1.7" fill="#b5a0eb" opacity=".7" />
+            <text x="250" y="285" textAnchor="middle" className="fill-[#160b2e] font-mono text-[9px] font-semibold tracking-[.07em]">FADING OUT INSIDE</text>
+            <text x="250" y="300" textAnchor="middle" className="fill-[#160b2e] font-mono text-[8px] font-semibold tracking-[.13em]">01 / LLULL</text>
+            <path d="M237 63h26m-20-5h14m-10-5h6" stroke="#b6a4e3" opacity=".41" />
+          </svg>
+        </div>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full bg-[conic-gradient(from_32deg,#c0afff00_0deg,#c0afff12_22deg,#c9b9ff5c_37deg,#c9b9ff16_45deg,#a991ff00_67deg,#a991ff00_181deg,#a991ff23_218deg,#e0d6f941_233deg,#b7a0f200_269deg)] mask-[radial-gradient(circle_closest-side,transparent_32%,black_40%,black_96%,transparent_100%)] mix-blend-screen" />
+      </div>
+    </div>
+    <figcaption className={`${meta} mt-2 flex items-center justify-center gap-2 text-muted sm:mt-3`}>
+      <span aria-hidden="true" className="size-[5px] bg-lilac" /><span>01 / Fading Out Inside</span>
+    </figcaption>
+  </figure>
+}
+
+function SectionTag({ number, children }: { number: string; children: ReactNode }) {
+  return <p className={`${meta} flex items-center gap-3 text-lilac`}><span className="text-muted">[ {number} ]</span><span className="h-px w-5 bg-signal" />{children}</p>
+}
+
+function dateLabel(date: string) {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date))
+}
+const spotifyAlbum = (release: Release) => `https://open.spotify.com/album/${release.album}`
+const youtubeWatch = (video: Video) => `https://www.youtube.com/watch?v=${video.id}`
+const youtubeEmbedUrl = (videoId: string) => {
+  const origin =
+    typeof window !== "undefined" && window.location.origin !== "null"
+      ? window.location.origin
+      : ""
+  const params = new URLSearchParams({
+    autoplay: "1",
+    playsinline: "1",
+    rel: "0",
+    enablejsapi: "1",
+  })
+  if (origin) params.set("origin", origin)
+  if (typeof window !== "undefined") {
+    params.set("widget_referrer", window.location.href)
+  }
+  return `https://www.youtube.com/embed/${videoId}?${params.toString()}`
+}
+const number = (index: number) => String(index + 1).padStart(2, "0")
+
+function SpotifyPlayer({ item }: { item: Release }) {
+  return <div className="min-w-0 border border-line bg-[#141217]">
+    <div className="flex min-h-11 items-center justify-between gap-3 px-3">
+      <span className={`${meta} text-muted`}>Spotify player</span>
+      <Signal className="h-7 w-24 shrink-0 text-lilac sm:w-36" />
+    </div>
+    <iframe className="block h-[152px] w-full bg-[#19171c]" title={`Spotify player: ${item.title}`} src={`https://open.spotify.com/embed/track/${item.track}?theme=0`} loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
+  </div>
+}
+
+function Detail({ view, onClose, setView }: { view: View; onClose: () => void; setView: (view: View) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const close = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const el = dialog.current
+    const previous = document.activeElement as HTMLElement | null
+    el?.showModal()
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      el?.close()
+      document.body.style.overflow = overflow
+      previous?.focus()
+    }
+  }, [])
+  useEffect(() => {
+    dialog.current?.scrollTo({ top: 0, behavior: "instant" })
+    close.current?.focus()
+  }, [view])
+
+  const title = view.item.title
+  return <dialog ref={dialog} aria-labelledby="detail-title" onCancel={(event) => { event.preventDefault(); onClose() }} onClick={(event) => { if (event.target === event.currentTarget) onClose() }} className="fixed inset-0 m-auto max-h-[88dvh] w-[calc(100%_-_2rem)] max-w-5xl overflow-y-auto overscroll-contain border border-line bg-[#141217] text-paper backdrop:bg-black/85">
+    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-[#141217] px-5 py-2 sm:px-8">
+      <span className={`${meta} text-lilac`}>{view.kind === "lyric" ? "Lyric sheet" : view.kind === "art" ? "Visual archive" : view.kind === "video" ? "Official video" : "Release notes"}</span>
+      <button ref={close} type="button" aria-label="Close detail view" onClick={onClose} className="grid size-11 cursor-pointer place-items-center border border-line hover:border-lilac"><Icon name="close" /></button>
+    </div>
+    <div className="p-5 sm:p-8">
+      <h2 id="detail-title" className="mb-6 text-4xl font-bold leading-none tracking-[-.07em] sm:text-6xl">{title}</h2>
+      {view.kind === "release" && (() => {
+        const item = view.item
+        const words = lyrics.find((lyric) => lyric.video.id === item.video.id)
+        return <div className="grid gap-6 md:grid-cols-[.85fr_1fr] md:gap-9">
+          <Photo image={`${item.key}.jpg`} alt={`${title} cover artwork`} className="aspect-square w-full" />
+          <div className="space-y-5">
+            <p className={`${meta} text-lilac`}>{item.type} / {dateLabel(item.date)} / {item.duration}</p>
+            <p className="text-lg text-muted">{item.description}</p>
+            <SpotifyPlayer item={item} />
+            <External href={spotifyAlbum(item)} className={outline}>Open in Spotify</External>
+            <div className="border-t border-line pt-4">
+              <h3 className={`${meta} mb-2 text-lilac`}>Recording credits</h3>
+              <p className="text-muted">Lyrics, vocals, production and mastering: llull. Guitars and bass recorded using a Steinberg UR22C.</p>
+            </div>
+            <div className="flex flex-wrap gap-x-5">
+              {words && <button type="button" onClick={() => setView({ kind: "lyric", item: words })} className={`${textLink} cursor-pointer`}>Read lyrics <Icon name="right" /></button>}
+              <button type="button" onClick={() => setView({ kind: "video", item: item.video })} className={`${textLink} cursor-pointer`}>Watch video <Icon name="play" /></button>
+            </div>
+          </div>
+        </div>
+      })()}
+      {view.kind === "video" && <>
+        <iframe key={view.item.id} className="aspect-video w-full bg-black" title={`Official video: ${title}`} src={youtubeEmbedUrl(view.item.id)} referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5">
+          <p className={`${meta} text-muted`}>{dateLabel(view.item.date)}</p>
+          <External href={youtubeWatch(view.item)}>Watch on YouTube</External>
+        </div>
+      </>}
+      {view.kind === "lyric" && <div className="grid items-start gap-7 md:grid-cols-[.7fr_1fr] md:gap-12">
+        <div>
+          <Photo key={view.item.image} image={view.item.image} alt={`Artwork or video still for ${title}`} className="aspect-square" />
+          <p className={`${meta} mt-4 text-lilac`}>Written by llull</p>
+          <External href={youtubeWatch(view.item.video)}>View original source</External>
+        </div>
+        <div className="space-y-8 border-t border-line pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-8">
+          {view.item.verses.map(([label, lines], index) => <section key={`${label}-${index}`}>
+            <h3 className={`${meta} mb-2 text-lilac`}>{label}</h3>
+            <p className="whitespace-pre-line text-xl leading-relaxed sm:text-2xl">{lines}</p>
+          </section>)}
+        </div>
+      </div>}
+      {view.kind === "art" && <>
+        <Photo image={view.item.image} alt={`${title} — ${view.item.kind}`} className="h-[min(58dvh,680px)] w-full bg-ink" fit="object-contain" />
+        <p className={`${meta} mt-4 text-muted`}>{view.item.kind} / llull</p>
+      </>}
+    </div>
+  </dialog>
+}
+
+function FigmaHomePage() {
+  const [menu, setMenu] = useState(false)
+  const [view, setView] = useState<View | null>(null)
+  const [showVideos, setShowVideos] = useState(false)
+  const [motionPaused, setMotionPaused] = useState(false)
+  const menuToggle = useRef<HTMLButtonElement>(null)
+  return <div data-motion={motionPaused ? "paused" : "running"}>
+    <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-ink focus:p-3">Skip to music site</a>
+    <header className="sticky top-0 z-30 border-b border-line bg-ink/95 backdrop-blur-md" onKeyDown={(event) => { if (menu && event.key === "Escape") { setMenu(false); menuToggle.current?.focus() } }}>
+      <div className={`${frame} grid h-[70px] grid-cols-[1fr_auto] items-center md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]`}>
+        <a href="#top" aria-label="llull home" className="inline-flex min-h-11 w-fit items-center" onClick={() => setMenu(false)}><Wordmark /></a>
+        <nav aria-label="Main navigation" className="hidden gap-2 md:flex lg:gap-5">
+          {nav.map(([label, id]) => <a key={id} href={`#${id}`} className={`${textLink} px-2 text-muted`}>{label}</a>)}
+        </nav>
+        <External href={spotify} className="hidden min-h-11 items-center justify-self-end gap-2 border border-line px-3.5 font-mono text-sm uppercase tracking-wide transition-colors hover:border-lilac hover:text-lilac md:inline-flex"><Icon name="spotify" /> Spotify</External>
+        <button type="button" ref={menuToggle} aria-expanded={menu} aria-controls="mobile-nav" onClick={() => setMenu(!menu)} className={`${textLink} cursor-pointer md:hidden`}>{menu ? "Close" : "Menu"} <Icon name={menu ? "close" : "menu"} /></button>
+      </div>
+      <nav id="mobile-nav" aria-label="Mobile navigation" hidden={!menu} className="border-t border-line bg-ink px-5 py-3 sm:px-9 md:hidden">
+        {nav.map(([label, id]) => <a key={id} href={`#${id}`} onClick={() => setMenu(false)} className={`${textLink} flex border-b border-line`}>{label}</a>)}
+        <External href={spotify}><Icon name="spotify" /> Spotify</External>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section id="top" aria-labelledby="hero-title" className="relative isolate overflow-hidden border-b border-line bg-[#0c0b0e]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_48%,#24173d_0%,#131018_38%,#0c0b0e_70%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(#b5a0ef0a_1px,transparent_1px),linear-gradient(90deg,#b5a0ef0a_1px,transparent_1px)] bg-size-[72px_72px] mask-[linear-gradient(120deg,transparent,#000)]" />
+        <div className={`${frame} relative`}>
+          <div className="grid items-center gap-y-5 pt-7 pb-6 sm:grid-cols-[minmax(0,1.03fr)_minmax(0,1fr)] sm:gap-x-5 sm:py-10 lg:min-h-[clamp(540px,42vw,720px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-[clamp(1.75rem,3vw,3.5rem)] lg:pt-8 lg:pb-7 2xl:pt-10 2xl:pb-8">
+            <div className="min-w-0 animate-open">
+              <div className={`${meta} mb-4 flex flex-wrap items-center gap-2 text-lilac lg:mb-7 lg:gap-3`}><span className="size-2 animate-beacon bg-signal shadow-[0_0_10px_#6c4fef] motion-paused:[animation-play-state:paused]" /> llull<span className="text-muted">/</span> Independent music</div>
+              <h1 id="hero-title" className="text-[clamp(3.35rem,11.7vw,5.25rem)] font-bold leading-[.87] tracking-[-.088em] text-white sm:text-[clamp(3.35rem,7.9vw,8.9rem)]">Noise with<br />a pulse<span className="text-signal">.</span></h1>
+              <Signal className="mt-3 h-8 w-full max-w-[355px] text-lilac sm:mt-5 sm:h-10" />
+              <p className="mt-2 max-w-[26rem] text-base leading-relaxed text-[#d0cbd6] lg:text-xl">Alternative rock & grunge by llull.<br className="hidden sm:block" /> Written, recorded and produced independently.</p>
+              <div className="mt-5 flex flex-wrap gap-2 lg:mt-7 lg:gap-3">
+                <a href="#latest" className={solid}><Icon name="play" size={20} /> Latest release</a>
+                <a href="#music" className={`${outline} border-[#5c5367] bg-ink/55`}>Explore music <Icon name="down" size={16} /></a>
+              </div>
+            </div>
+            <Vinyl />
+          </div>
+          <div className={`${meta} flex min-h-16 flex-wrap items-center justify-between gap-x-4 border-t border-[#74688385] py-2 text-muted lg:min-h-[60px]`}>
+            <span className="flex items-center gap-2 text-paper"><span aria-hidden="true" className="text-lilac">+</span> Prishtina, Kosovo</span>
+            <button type="button" aria-pressed={motionPaused} onClick={() => setMotionPaused(!motionPaused)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 py-2 hover:text-lilac motion-reduce:hidden"><Icon name={motionPaused ? "play" : "pause"} size={16} /> Pause motion</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="latest" className="border-b border-line bg-[#151218]">
+        <div className={`${frame} py-12 sm:py-16`}>
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-2 sm:mb-9">
+            <SectionTag number="01">Latest release</SectionTag>
+            <span className={`${meta} text-muted`}>Spotify <span className="text-lilac">/</span> {latest.date.slice(0, 4)}</span>
+          </div>
+          <div className="grid items-center gap-7 md:grid-cols-[.86fr_1fr] lg:grid-cols-[.85fr_1.15fr] lg:gap-[7.4%]">
+            <button type="button" onClick={() => setView({ kind: "release", item: latest })} aria-label={`View release details for ${latest.title}`} className="group relative block w-full cursor-pointer overflow-hidden border border-line text-left">
+              <Photo image="fading.jpg" alt="Fading Out Inside single artwork" className="aspect-square duration-500 motion-safe:transition-transform group-hover:scale-[1.03]" />
+              <span className="absolute right-3 bottom-3 grid size-12 place-items-center border border-white/60 bg-ink/85 text-white group-hover:bg-signal"><Icon name="up" /></span>
+            </button>
+            <div className="min-w-0">
+              <div className={`${meta} mb-3 flex flex-wrap gap-x-3 gap-y-1 text-lilac`}><span>{latest.type}</span><span className="text-muted">/ {dateLabel(latest.date)}</span></div>
+              <h2 className="text-[clamp(3rem,6.4vw,7.4rem)] font-bold leading-[.89] tracking-[-.086em]">Fading Out<br />Inside<span className="text-signal">.</span></h2>
+              <p className="mt-5 max-w-[34rem] text-lg leading-relaxed text-muted">{latest.description}</p>
+              <div className="mt-6 max-w-[40rem]"><SpotifyPlayer item={latest} /></div>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
+                <External href={spotifyAlbum(latest)} className={outline}><Icon name="spotify" /> Listen on Spotify</External>
+                <button type="button" onClick={() => setView({ kind: "release", item: latest })} className={`${textLink} cursor-pointer`}>Release notes <Icon name="right" size={16} /></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="music" className={`${frame} py-16 sm:py-24`}>
+        <SectionTag number="02">The recordings</SectionTag>
+        <div className="mt-4 mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-11">
+          <h2 className={headline}>Discography<span className="text-signal">.</span></h2>
+          <External href={spotify}>Artist on Spotify</External>
+        </div>
+        <div className="border-t border-line">
+          {releases.map((item, index) => <article key={item.key} className="group grid grid-cols-[1fr_auto] items-center border-b border-line transition-colors hover:bg-[#17131e]">
+            <button type="button" aria-label={`View release details for ${item.title}`} onClick={() => setView({ kind: "release", item })} className="grid min-w-0 cursor-pointer grid-cols-[auto_1fr] items-center gap-3 p-3 text-left sm:grid-cols-[auto_auto_1fr_auto] sm:gap-5 sm:px-4 sm:py-4">
+              <span className={`${meta} hidden text-muted sm:inline`}>{number(index)}</span>
+              <Photo image={`${item.key}.jpg`} alt="" className="size-14 sm:size-19" />
+              <span className="min-w-0">
+                <span className="block text-xl leading-none font-semibold tracking-[-.05em] group-hover:text-lilac sm:text-4xl">{item.title}</span>
+                <span className={`${meta} mt-1 block text-muted`}>{item.type}<span className="block tracking-normal lg:hidden">{dateLabel(item.date)}</span></span>
+              </span>
+              <span className={`${meta} hidden text-muted lg:inline`}>{dateLabel(item.date)}</span>
+            </button>
+            <a href={spotifyAlbum(item)} target="_blank" rel="noreferrer" aria-label={`Listen to ${item.title} on Spotify`} className="mr-2 grid size-11 place-items-center border border-line text-lilac hover:border-lilac sm:mr-4"><Icon name="up" /></a>
+          </article>)}
+        </div>
+      </section>
+
+      <section id="videos" className="border-y border-line bg-[#100d15] py-16 sm:py-24">
+        <div className={frame}>
+          <SectionTag number="03">Moving image</SectionTag>
+          <div className="mt-4 mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-11">
+            <h2 className={headline}>Videos<span className="text-signal">.</span></h2>
+            <div className="flex flex-wrap items-center gap-x-4"><External href={youtube}><Icon name="youtube" /> Channel</External><External href={subscribe} className={outline}>Subscribe</External></div>
+          </div>
+          <div className="grid items-start gap-5 lg:grid-cols-[1.65fr_1fr]">
+            <VideoTile item={videos[0]} featured />
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+              {videos.slice(1, 3).map((item) => <VideoTile key={item.id} item={item} />)}
+            </div>
+          </div>
+          <div id="more-videos" hidden={!showVideos} className="mt-5">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{videos.slice(3).map((item) => <VideoTile key={item.id} item={item} />)}</div>
+          </div>
+          <button type="button" aria-expanded={showVideos} aria-controls="more-videos" onClick={() => setShowVideos(!showVideos)} className={`${outline} mt-6 cursor-pointer`}>{showVideos ? "Hide demos" : "Show more videos"} <span aria-hidden="true">{showVideos ? "−" : "+"}</span></button>
+        </div>
+      </section>
+
+      <section id="visuals" className={`${frame} py-16 sm:py-24`}>
+        <SectionTag number="04">Visual archive</SectionTag>
+        <h2 className={`${headline} mt-4 mb-8 sm:mb-12`}>Artwork <span className="text-lilac">&amp;</span><br className="sm:hidden" /> stills<span className="text-signal">.</span></h2>
+        <div className="grid gap-x-5 gap-y-7 md:grid-cols-[1.3fr_.7fr] lg:gap-x-9">
+          {archive.map((item, index) => <button type="button" key={item.title} onClick={() => setView({ kind: "art", item })} className={`group block min-w-0 cursor-pointer text-left ${index === 1 ? "md:mt-14" : index === 3 ? "md:mt-12" : ""}`}>
+            <div className="relative overflow-hidden border border-line">
+              <Photo image={item.image} alt="" className={`${index % 2 === 0 ? "aspect-[1.5]" : "aspect-[1.25]"} duration-500 motion-safe:transition-transform group-hover:scale-[1.04]`} />
+              <span className="absolute top-3 right-3 grid size-11 place-items-center border border-white/50 bg-ink/90 text-paper group-hover:bg-signal"><Icon name="up" /></span>
+            </div>
+            <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line py-3">
+              <span className="text-xl font-semibold tracking-[-.04em] sm:text-2xl">{item.title}</span>
+              <span className={`${meta} text-muted`}>{item.kind}</span>
+            </span>
+          </button>)}
+        </div>
+      </section>
+
+      <section id="lyrics" className="border-y border-line bg-[#181320] py-16 sm:py-24">
+        <div className={`${frame} grid gap-8 md:grid-cols-[.75fr_1fr] md:gap-14`}>
+          <div>
+            <SectionTag number="05">Songwriting</SectionTag>
+            <h2 className={`${headline} mt-4`}>Lyrics<span className="text-signal">.</span></h2>
+            <p className="mt-5 max-w-xs text-lg text-muted">Lyric sheets transcribed from llull’s official video descriptions.</p>
+          </div>
+          <div className="border-t border-[#463b55]">
+            {lyrics.map((item, index) => <button type="button" key={item.title} onClick={() => setView({ kind: "lyric", item })} className="group grid min-h-[68px] w-full cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-3 border-b border-[#463b55] px-2 text-left transition-colors hover:bg-ink/45 sm:gap-5 sm:px-3">
+              <span className={`${meta} text-lilac`}>{number(index)}</span><span className="text-xl font-semibold tracking-[-.045em] sm:text-3xl">{item.title}</span><span className="text-lilac group-hover:text-white"><Icon name="right" /></span>
+            </button>)}
+          </div>
+        </div>
+      </section>
+
+      <section id="about" className={`${frame} grid items-center gap-8 py-16 sm:py-24 md:grid-cols-[.9fr_1.1fr] lg:gap-[8%]`}>
+        <figure className="about-portrait order-2 md:order-0">
+          <div className="about-portrait-frame">
+            <img src="/media/llull-about-guitar.jpg" alt="Lulezim Ramusa (llull)" />
+          </div>
+          <figcaption className={`${meta} mt-3 flex flex-wrap justify-between gap-1 text-muted`}><span>Lulezim Ramusa</span><span>Prishtina, Kosovo</span></figcaption>
+        </figure>
+        <div>
+          <SectionTag number="06">The artist</SectionTag>
+          <h2 className={`${headline} mt-4`}>About llull<span className="text-signal">.</span></h2>
+          <p className="mt-6 max-w-xl text-xl leading-relaxed text-paper sm:text-2xl">llull is Lulezim Ramusa, an independent vocalist, lead guitarist, composer and songwriter based in Prishtina, Kosovo.</p>
+          <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">His music draws on alternative rock and grunge. He writes, records and produces it independently, often keeping his demos close to the way they sounded when he first recorded them.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer className="border-t border-line bg-[#0f0c14]">
+      <div className={`${frame} py-9`}>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-6">
+          <a href="#top" aria-label="llull, back to top" className="inline-flex min-h-11 items-center"><Wordmark large /></a>
+          <div className="flex flex-wrap items-center gap-x-5"><External href={spotify}>Spotify</External><External href={youtube}>YouTube</External><External href={official}>Official website</External></div>
+        </div>
+        <div className={`${meta} mt-4 flex flex-wrap items-center justify-between gap-2 text-muted`}><span>© {new Date().getFullYear()} llull</span><span>Independent music</span></div>
+        <details className="mt-4 max-w-lg text-sm text-muted">
+          <summary className={`${meta} flex min-h-11 w-fit cursor-pointer items-center gap-2 hover:text-lilac`}>Platform data <span aria-hidden="true">+</span></summary>
+          <p>The catalogue and video list reflect the official profiles at launch. Live counts for YouTube subscribers and views, and Spotify listeners and streams, aren’t connected.</p>
+          <div className="flex flex-wrap gap-x-4"><External href={spotify}>Spotify profile</External><External href={youtube}>YouTube channel</External></div>
+        </details>
+      </div>
+    </footer>
+    {view && <Detail view={view} onClose={() => setView(null)} setView={setView} />}
+  </div>
+}
+
+function VideoTile({ item, featured = false }: { item: Video; featured?: boolean }) {
+  const [playing, setPlaying] = useState(false)
+  const thumbnailQualities = ["maxresdefault", "hqdefault", "sddefault", "mqdefault"]
+  const [thumbnailQuality, setThumbnailQuality] = useState(0)
+  const thumbnail = `https://i.ytimg.com/vi/${item.id}/${thumbnailQualities[thumbnailQuality]}.jpg`
+
+  if (playing) {
+    return (
+      <div className={`relative aspect-video w-full overflow-hidden border border-line bg-black ${featured ? "lg:aspect-auto lg:self-stretch" : ""}`}>
+        <iframe
+          key={item.id}
+          className="absolute inset-0 size-full"
+          title={`Official video: ${item.title}`}
+          src={youtubeEmbedUrl(item.id)}
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+        />
+        <button
+          type="button"
+          aria-label={`Close ${item.title} player`}
+          onClick={() => setPlaying(false)}
+          className="absolute right-3 top-3 z-10 grid size-11 cursor-pointer place-items-center border border-white/60 bg-ink/90 text-paper hover:border-lilac"
+        >
+          <Icon name="close" />
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={`Play ${item.title}`}
+      onClick={() => setPlaying(true)}
+      className={`group relative block aspect-video w-full cursor-pointer overflow-hidden border border-line text-left ${featured ? "lg:aspect-auto lg:self-stretch" : ""}`}
+    >
+      <img
+        src={thumbnail}
+        alt={`Thumbnail for ${item.title}`}
+        loading={featured ? "eager" : "lazy"}
+        onError={() => {
+          setThumbnailQuality((quality) =>
+            quality < thumbnailQualities.length - 1 ? quality + 1 : quality,
+          )
+        }}
+        className="absolute inset-0 block size-full object-cover duration-500 motion-safe:transition-transform group-hover:scale-[1.04]"
+      />
+      <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(0deg,#08070bea,transparent_74%)]" />
+      <span className={`${meta} absolute top-2 left-2 bg-ink/90 px-2 py-1.5 text-paper sm:top-4 sm:left-4`}>{featured ? "Latest upload" : item.label}</span>
+      <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
+        <span className={`grid place-items-center rounded-full border border-white/75 bg-ink/80 text-white shadow-[0_8px_30px_#0008] transition-colors group-hover:border-signal group-hover:bg-signal ${featured ? "size-14 sm:size-16" : "size-12"}`}>
+          <Icon name="play" size={featured ? 28 : 24} />
+        </span>
+      </span>
+      <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3 sm:p-5">
+        <span className={`font-bold leading-none tracking-[-.055em] ${featured ? "text-2xl sm:text-4xl xl:text-6xl" : "text-xl sm:text-2xl xl:text-3xl"}`}>{item.title}</span>
+        <span className={`grid shrink-0 place-items-center rounded-full border border-white/75 bg-ink/70 text-white transition-colors group-hover:border-signal group-hover:bg-signal ${featured ? "size-12 sm:size-15" : "size-11"}`}><Icon name="play" size={24} /></span>
+      </span>
+    </button>
+  )
+}
 function Arrow({ down = false }: { down?: boolean }) {
   return (
     <svg
@@ -755,441 +1167,9 @@ function PortfolioRouter() {
 
   if (pathname === listingPath) return <VisualIdentitiesPage />
   if (project) return <BrandPresentationPage project={project} />
-  return <HomePage />
+  return <FigmaHomePage />
 }
 
-function HomePage() {
-  const [selectedTrack, setSelectedTrack] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [compactNav, setCompactNav] = useState(
-    () => window.matchMedia("(max-width: 900px)").matches,
-  )
-  const track = tracks[selectedTrack]
-
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 900px)")
-    const updateCompactNav = () => setCompactNav(media.matches)
-    const unsubscribe = subscribeMediaQuery(media, updateCompactNav)
-    updateCompactNav()
-    return unsubscribe
-  }, [])
-
-  useEffect(() => {
-    const items = document.querySelectorAll<HTMLElement>("[data-reveal]")
-    if (typeof IntersectionObserver === "undefined") {
-      items.forEach((item) => item.classList.add("is-visible"))
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) =>
-        entries.forEach(
-          (entry) =>
-            entry.isIntersecting && entry.target.classList.add("is-visible"),
-        ),
-      { threshold: 0.12 },
-    )
-    items.forEach((item) => observer.observe(item))
-    return () => observer.disconnect()
-  }, [])
-
-  const selectTrack = (index: number) => {
-    setSelectedTrack(index)
-    setPlaying(true)
-  }
-
-  const navInert = compactNav && !menuOpen
-
-  return (
-    <main id="top">
-      <header className="site-header">
-        <div className="brand-lockup">
-          <a className="logo" href="#top" aria-label="llull, home">
-            llull<sup>®</sup>
-          </a>
-          <AudioVisualizer />
-        </div>
-        <p className="header-practice">
-          Independent creative practice
-          <br />
-          Prishtina, Kosovo
-        </p>
-        <button
-          className="menu-toggle"
-          type="button"
-          aria-expanded={menuOpen}
-          aria-controls="main-nav"
-          onClick={() => setMenuOpen((value) => !value)}
-        >
-          {menuOpen ? "Close" : "Menu"}
-        </button>
-        <nav
-          id="main-nav"
-          className={menuOpen ? "is-open" : ""}
-          aria-label="Primary navigation"
-          aria-hidden={navInert}
-        >
-          {[
-            ["Work", "work"],
-            ["Sound", "sound"],
-            ["About", "about"],
-            ["Contact", "contact"],
-          ].map(([label, id], index) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              tabIndex={navInert ? -1 : undefined}
-              onClick={() => setMenuOpen(false)}
-            >
-              <small>0{index + 1}</small>
-              {label}
-            </a>
-          ))}
-        </nav>
-      </header>
-
-      <section className="hero" aria-labelledby="hero-title">
-        <WaveField active={playing} />
-        <div className="hero-grid" aria-hidden="true" />
-        <div className="hero-meta">
-          <span>DESIGNER / VISUAL ARTIST / MUSICIAN</span>
-          <span>42.66667° N / 21.16667° E</span>
-          <span>SIGNAL {playing ? "LIVE" : "IDLE"}</span>
-        </div>
-        <h1 id="hero-title" className="hero-statement">
-          Ideas with <em>rhythm</em>
-          <br />
-          and resonance.
-        </h1>
-        <a
-          className="signal-control"
-          href="https://www.youtube.com/@llull.r"
-          target="_blank"
-          rel="noreferrer"
-          aria-label="Visit the LLULL YouTube channel"
-        >
-          <span className="play-glyph" aria-hidden="true" />
-          <span>Play signal</span>
-          <small>LLULL channel / YouTube</small>
-        </a>
-        <div className="hero-foot">
-          <p>
-            Visual identities, digital experiences and sound,
-            <br />
-            built to leave a clear trace.
-          </p>
-          <a href="#work">
-            Explore the practice <Arrow down />
-          </a>
-        </div>
-        <p className="simulation-note">
-          GENERATIVE VISUAL FIELD / REAL AUDIO VIA YOUTUBE
-        </p>
-      </section>
-
-      <section className="work paper-section" id="work">
-        <div className="section-label" data-reveal>
-          <p>Selected visual work / 01</p>
-          <p>
-            Strategy, form and systems
-            <br />
-            across screen and print.
-          </p>
-        </div>
-        <div className="work-heading" data-reveal>
-          <h2>
-            One practice.
-            <br />
-            <em>Multiple frequencies.</em>
-          </h2>
-          <span className="edition">LR—10+</span>
-        </div>
-        <div className="practice-list">
-          {practices.map((practice) =>
-            practice.href ? (
-              <a
-                className="practice-row"
-                href={practice.href}
-                key={practice.number}
-                data-reveal
-              >
-                <PracticeRowContent practice={practice} />
-              </a>
-            ) : (
-              <article
-                className="practice-row"
-                key={practice.number}
-                data-reveal
-              >
-                <PracticeRowContent practice={practice} />
-              </article>
-            ),
-          )}
-        </div>
-        <a
-          className="behance-strip"
-          href="https://www.behance.net/ramusa"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span>View selected visual projects</span>
-          <strong>BEHANCE / RAMUSA</strong>
-          <Arrow />
-        </a>
-      </section>
-
-      <section className="sound" id="sound">
-        <div className="section-label section-label--dark" data-reveal>
-          <p>Independent music / 02</p>
-          <p>
-            Written and recorded
-            <br />
-            under the name Llull.
-          </p>
-        </div>
-        <div className="sound-title" data-reveal>
-          <h2>
-            Turn the noise
-            <br />
-            into <em>meaning.</em>
-          </h2>
-          <p>Voice, guitar, tension, release.</p>
-        </div>
-        <MusicWave active={playing} />
-        <div className="music-layout" data-reveal>
-          <div className="artwork">
-            <img src={track.image} alt={`Artwork for ${track.title}`} />
-            <div className="artwork-stamp">
-              LLULL
-              <br />
-              SIDE—A
-            </div>
-            <button type="button" onClick={() => setPlaying((value) => !value)}>
-              <span
-                className={playing ? "pause-glyph" : "play-glyph"}
-                aria-hidden="true"
-              />
-              <span>{playing ? "Stop" : "Listen"}</span>
-            </button>
-          </div>
-          <div className="track-panel">
-            <div className="track-panel-head">
-              <span>Index / audio works</span>
-              <span>05 tracks</span>
-            </div>
-            {tracks.map((item, index) => (
-              <button
-                type="button"
-                className={
-                  selectedTrack === index ? "track is-selected" : "track"
-                }
-                key={item.id}
-                onClick={() => selectTrack(index)}
-              >
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <strong>{item.title}</strong>
-                <small>{item.type}</small>
-                <time>{item.duration}</time>
-                <i aria-hidden="true" />
-              </button>
-            ))}
-            <a
-              className="channel-link"
-              href="https://www.youtube.com/@llull.r"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Visit the LLULL channel <Arrow />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section className="about paper-section" id="about">
-        <div className="section-label" data-reveal>
-          <p>About / 03</p>
-          <p>
-            One person.
-            <br />
-            Several ways of thinking.
-          </p>
-        </div>
-        <h2 data-reveal>
-          Form follows
-          <br />
-          <em>curiosity.</em>
-        </h2>
-        <div className="about-layout">
-          <figure className="portrait" data-reveal>
-            <div className="portrait-frame">
-              <img src="/media/portrait.jpg" alt="Portrait of Lulezim Ramusa" />
-              <span>03 — PROFILE</span>
-            </div>
-            <figcaption>
-              <span>Lulezim Ramusa</span>
-              <span>Prishtina, Kosovo</span>
-            </figcaption>
-          </figure>
-          <div className="experience" data-reveal>
-            <strong>10+</strong>
-            <span>
-              Years of
-              <br />
-              practice
-            </span>
-          </div>
-          <div className="bio" data-reveal>
-            <p>
-              Lulezim Ramusa is a Senior Graphic Designer and Visual Designer
-              with over 10 years of professional experience. His work combines
-              strong visual thinking, conceptual development, and a practical
-              understanding of digital and print media.
-            </p>
-            <p>
-              He has worked across international and local markets, including
-              Switzerland, developing visual identities, communication
-              materials, digital experiences, editorial design and data
-              visualization.
-            </p>
-            <p>
-              He holds a Master’s degree in Graphic Design and Multimedia from
-              the University of Prishtina and pursued graduate studies in Art at
-              Hacettepe University in Ankara. As Llull, he also works as a
-              vocalist, lead guitarist, composer and songwriter.
-            </p>
-            <p>
-              Across disciplines, his practice is driven by an interest in
-              visual storytelling, experimentation and authentic creative
-              expression.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <footer id="contact">
-        <div className="section-label section-label--dark" data-reveal>
-          <p>Contact / 04</p>
-          <p>
-            Have a project, collaboration
-            <br />
-            or unusual idea in mind?
-          </p>
-        </div>
-        <h2 data-reveal>
-          Let’s make
-          <br />
-          <em>something</em> resonate.
-        </h2>
-        <div className="footer-links" data-reveal>
-          <a
-            href="https://open.spotify.com/artist/0SSC8QvDtdAIgnOisG3B0K"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Visit the LLULL Spotify artist profile"
-          >
-            <span className="social-brand">
-              <span className="social-mark" aria-hidden="true">
-                <svg width="19" height="19" viewBox="0 0 24 24">
-                  <path
-                    d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"
-                    fill="#1ed760"
-                  />
-                </svg>
-              </span>
-              Spotify
-            </span>
-            <Arrow />
-          </a>
-          <a
-            href="https://www.youtube.com/@llull.r"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span className="social-brand">
-              <span className="social-mark" aria-hidden="true">
-                <svg width="21" height="21" viewBox="0 0 24 24">
-                  <path
-                    d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
-                    fill="#ff0000"
-                  />
-                </svg>
-              </span>
-              YouTube
-            </span>
-            <Arrow />
-          </a>
-          <a
-            href="https://www.behance.net/ramusa"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span className="social-brand">
-              <span className="social-mark" aria-hidden="true">
-                <svg width="21" height="21" viewBox="0 0 24 24">
-                  <path
-                    d="M16.969 16.927a2.561 2.561 0 0 0 1.901.677 2.501 2.501 0 0 0 1.531-.475c.362-.235.636-.584.779-.99h2.585a5.091 5.091 0 0 1-1.9 2.896 5.292 5.292 0 0 1-3.091.88 5.839 5.839 0 0 1-2.284-.433 4.871 4.871 0 0 1-1.723-1.211 5.657 5.657 0 0 1-1.08-1.874 7.057 7.057 0 0 1-.383-2.393c-.005-.8.129-1.595.396-2.349a5.313 5.313 0 0 1 5.088-3.604 4.87 4.87 0 0 1 2.376.563c.661.362 1.231.87 1.668 1.485a6.2 6.2 0 0 1 .943 2.133c.194.821.263 1.666.205 2.508h-7.699c-.063.79.184 1.574.688 2.187ZM6.947 4.084a8.065 8.065 0 0 1 1.928.198 4.29 4.29 0 0 1 1.49.638c.418.303.748.711.958 1.182.241.579.357 1.203.341 1.83a3.506 3.506 0 0 1-.506 1.961 3.726 3.726 0 0 1-1.503 1.287 3.588 3.588 0 0 1 2.027 1.437c.464.747.697 1.615.67 2.494a4.593 4.593 0 0 1-.423 2.032 3.945 3.945 0 0 1-1.163 1.413 5.114 5.114 0 0 1-1.683.807 7.135 7.135 0 0 1-1.928.259H0V4.084h6.947Zm-.235 12.9c.308.004.616-.029.916-.099a2.18 2.18 0 0 0 .766-.332c.228-.158.411-.371.534-.619.142-.317.208-.663.191-1.009a2.08 2.08 0 0 0-.642-1.715 2.618 2.618 0 0 0-1.696-.505h-3.54v4.279h3.471Zm13.635-5.967a2.13 2.13 0 0 0-1.654-.619 2.336 2.336 0 0 0-1.163.259 2.474 2.474 0 0 0-.738.62 2.359 2.359 0 0 0-.396.792c-.074.239-.12.485-.137.734h4.769a3.239 3.239 0 0 0-.679-1.785l-.002-.001Zm-13.813-.648a2.254 2.254 0 0 0 1.423-.433c.399-.355.607-.88.56-1.413a1.916 1.916 0 0 0-.178-.891 1.298 1.298 0 0 0-.495-.533 1.851 1.851 0 0 0-.711-.274 3.966 3.966 0 0 0-.835-.073H3.241v3.631h3.293v-.014ZM21.62 5.122h-5.976v1.527h5.976V5.122Z"
-                    fill="#1769ff"
-                  />
-                </svg>
-              </span>
-              Behance
-            </span>
-            <Arrow />
-          </a>
-        </div>
-        <address data-reveal>
-          <a href="mailto:lulezimramusa@gmail.com">
-            <small>Email</small>
-            <span>lulezimramusa@gmail.com</span>
-          </a>
-          <a href="tel:+38345312783">
-            <small>Phone</small>
-            <span>+383 45 312 783</span>
-          </a>
-          <a
-            href="https://www.google.com/maps/search/?api=1&query=St.+Bajram+Kelmendi+Nr.+48+F4+Prishtine"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <small>Address</small>
-            <span>
-              St. Bajram Kelmendi, Nr. 48 F4
-              <br />
-              Prishtine
-            </span>
-          </a>
-        </address>
-        <div className="footer-row">
-          <span>© {new Date().getFullYear()} Lulezim Ramusa</span>
-          <span>Design / Art / Music</span>
-          <a href="#top">Back to top ↑</a>
-        </div>
-      </footer>
-
-      {playing && (
-        <aside className="sound-dock" aria-label={`Now playing ${track.title}`}>
-          <div className="sound-dock-head">
-            <span>NOW PLAYING / {track.title}</span>
-            <button
-              type="button"
-              onClick={() => setPlaying(false)}
-              aria-label="Stop playback"
-            >
-              STOP ×
-            </button>
-          </div>
-          <iframe
-            src={`https://www.youtube.com/embed/${track.id}?autoplay=1&rel=0`}
-            title={`${track.title} by Llull`}
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-          />
-        </aside>
-      )}
-    </main>
-  )
-}
 
 function App() {
   return <PortfolioRouter />

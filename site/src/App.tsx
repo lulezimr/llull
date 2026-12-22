@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react"
-import { lyrics, official, releases, spotify, subscribe, videos, youtube } from "./music"
+import { lyrics, releases, spotify, subscribe, videos, youtube } from "./music"
 import type { Lyric, Release, Video } from "./music"
 import { visualIdentityProjects } from "./data/visualIdentityProjects"
 
 const frame = "mx-auto w-full px-5 sm:px-9 lg:px-[4%]"
 const meta = "font-mono text-sm font-medium uppercase tracking-[.12em]"
-const headline = "text-[clamp(3rem,8.2vw,8.8rem)] font-bold leading-[.89] tracking-[-.087em]"
+const headline = "text-[clamp(2.85rem,7.7vw,8.8rem)] font-bold leading-[.89] tracking-[-.087em] sm:text-[clamp(3rem,8.2vw,8.8rem)]"
 const textLink = "inline-flex min-h-11 items-center gap-2 font-mono text-sm uppercase tracking-wide transition-colors hover:text-lilac"
 const outline = "inline-flex min-h-12 items-center justify-center gap-3 border border-line px-4 font-mono text-sm uppercase tracking-wide transition-colors hover:border-lilac hover:text-lilac"
 const solid = "inline-flex min-h-12 items-center justify-center gap-4 bg-signal px-5 font-mono text-sm font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[#5940d7]"
@@ -63,8 +63,8 @@ const waveTraces = [0, 1].map((layer) => Array.from({ length: 151 }, (_, i) => {
 
 function Wordmark({ large = false }: { large?: boolean }) {
   return <span aria-hidden="true" className="inline-flex items-center gap-3">
-    <span className={`leading-none font-bold tracking-[-.115em] ${large ? "text-6xl" : "text-[41px]"}`}>llull</span>
-    <span className={`flex items-center gap-[3px] border-l border-line pl-2.5 ${large ? "scale-125 origin-left" : ""}`}>
+    <span className={`leading-none font-bold tracking-[-.115em] ${large ? "text-5xl" : "text-[41px]"}`}>llull</span>
+    <span className="flex items-center gap-[3px] border-l border-line pl-2.5">
       {[7, 12, 17, 11, 14, 6].map((height, i) => <span key={i} className={`w-[2px] rounded-full motion-safe:animate-meter motion-paused:[animation-play-state:paused] ${i % 3 === 1 ? "bg-lilac" : "bg-signal"}`} style={{ height, animationDelay: `${-i * .27}s`, animationDuration: `${1.45 + (i % 3) * .36}s` }} />)}
     </span>
   </span>
@@ -114,7 +114,7 @@ function Vinyl() {
             <circle cx="250" cy="263" r="6" fill="#110d17" />
             <circle cx="249" cy="261.5" r="1.7" fill="#b5a0eb" opacity=".7" />
             <text x="250" y="285" textAnchor="middle" className="fill-[#160b2e] font-mono text-[9px] font-semibold tracking-[.07em]">FADING OUT INSIDE</text>
-            <text x="250" y="300" textAnchor="middle" className="fill-[#160b2e] font-mono text-[8px] font-semibold tracking-[.13em]">01 / LLULL</text>
+            <text x="250" y="300" textAnchor="middle" className="fill-[#160b2e] font-mono text-[8px] font-semibold tracking-[.13em]">01 / llull</text>
             <path d="M237 63h26m-20-5h14m-10-5h6" stroke="#b6a4e3" opacity=".41" />
           </svg>
         </div>
@@ -248,7 +248,7 @@ function FigmaHomePage() {
   const [showVideos, setShowVideos] = useState(false)
   const [motionPaused, setMotionPaused] = useState(false)
   const menuToggle = useRef<HTMLButtonElement>(null)
-  return <div data-motion={motionPaused ? "paused" : "running"}>
+  return <div className="music-site" data-motion={motionPaused ? "paused" : "running"}>
     <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-ink focus:p-3">Skip to music site</a>
     <header className="sticky top-0 z-30 border-b border-line bg-ink/95 backdrop-blur-md" onKeyDown={(event) => { if (menu && event.key === "Escape") { setMenu(false); menuToggle.current?.focus() } }}>
       <div className={`${frame} grid h-[70px] grid-cols-[1fr_auto] items-center md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]`}>
@@ -273,7 +273,7 @@ function FigmaHomePage() {
           <div className="grid items-center gap-y-5 pt-7 pb-6 sm:grid-cols-[minmax(0,1.03fr)_minmax(0,1fr)] sm:gap-x-5 sm:py-10 lg:min-h-[clamp(540px,42vw,720px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-[clamp(1.75rem,3vw,3.5rem)] lg:pt-8 lg:pb-7 2xl:pt-10 2xl:pb-8">
             <div className="min-w-0 animate-open">
               <div className={`${meta} mb-4 flex flex-wrap items-center gap-2 text-lilac lg:mb-7 lg:gap-3`}><span className="size-2 animate-beacon bg-signal shadow-[0_0_10px_#6c4fef] motion-paused:[animation-play-state:paused]" /> llull<span className="text-muted">/</span> Independent music</div>
-              <h1 id="hero-title" className="text-[clamp(3.35rem,11.7vw,5.25rem)] font-bold leading-[.87] tracking-[-.088em] text-white sm:text-[clamp(3.35rem,7.9vw,8.9rem)]">Noise with<br />a pulse<span className="text-signal">.</span></h1>
+              <h1 id="hero-title" className="text-[clamp(3.2rem,11.1vw,5.25rem)] font-bold leading-[.87] tracking-[-.088em] text-white sm:text-[clamp(3.35rem,7.9vw,8.9rem)]">Noise with<br />a pulse<span className="text-signal">.</span></h1>
               <Signal className="mt-3 h-8 w-full max-w-[355px] text-lilac sm:mt-5 sm:h-10" />
               <p className="mt-2 max-w-[26rem] text-base leading-relaxed text-[#d0cbd6] lg:text-xl">Alternative rock & grunge by llull.<br className="hidden sm:block" /> Written, recorded and produced independently.</p>
               <div className="mt-5 flex flex-wrap gap-2 lg:mt-7 lg:gap-3">
@@ -303,7 +303,7 @@ function FigmaHomePage() {
             </button>
             <div className="min-w-0">
               <div className={`${meta} mb-3 flex flex-wrap gap-x-3 gap-y-1 text-lilac`}><span>{latest.type}</span><span className="text-muted">/ {dateLabel(latest.date)}</span></div>
-              <h2 className="text-[clamp(3rem,6.4vw,7.4rem)] font-bold leading-[.89] tracking-[-.086em]">Fading Out<br />Inside<span className="text-signal">.</span></h2>
+              <h2 className="text-[clamp(2.85rem,6.1vw,7.4rem)] font-bold leading-[.89] tracking-[-.086em] sm:text-[clamp(3rem,6.4vw,7.4rem)]">Fading Out<br />Inside<span className="text-signal">.</span></h2>
               <p className="mt-5 max-w-[34rem] text-lg leading-relaxed text-muted">{latest.description}</p>
               <div className="mt-6 max-w-[40rem]"><SpotifyPlayer item={latest} /></div>
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
@@ -368,7 +368,7 @@ function FigmaHomePage() {
             </div>
             <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line py-3">
               <span className="text-xl font-semibold tracking-[-.04em] sm:text-2xl">{item.title}</span>
-              <span className={`${meta} text-muted`}>{item.kind}</span>
+              <span className={`${meta} text-muted ${item.kind === "Single artwork" ? "max-md:text-[.8rem]" : ""}`}>{item.kind}</span>
             </span>
           </button>)}
         </div>
@@ -394,7 +394,6 @@ function FigmaHomePage() {
           <div className="about-portrait-frame">
             <img src="/media/llull-about-guitar.jpg" alt="Lulezim Ramusa (llull)" />
           </div>
-          <figcaption className={`${meta} mt-3 flex flex-wrap justify-between gap-1 text-muted`}><span>Lulezim Ramusa</span><span>Prishtina, Kosovo</span></figcaption>
         </figure>
         <div>
           <SectionTag number="06">The artist</SectionTag>
@@ -409,11 +408,11 @@ function FigmaHomePage() {
       <div className={`${frame} py-9`}>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-6">
           <a href="#top" aria-label="llull, back to top" className="inline-flex min-h-11 items-center"><Wordmark large /></a>
-          <div className="flex flex-wrap items-center gap-x-5"><External href={spotify}>Spotify</External><External href={youtube}>YouTube</External><External href={official}>Official website</External></div>
+          <div className="flex flex-wrap items-center gap-x-5"><External href={spotify}>Spotify</External><External href={youtube}>YouTube</External></div>
         </div>
-        <div className={`${meta} mt-4 flex flex-wrap items-center justify-between gap-2 text-muted`}><span>© {new Date().getFullYear()} llull</span><span>Independent music</span></div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 font-mono text-xs font-medium tracking-[.12em] text-muted"><span className="max-md:text-[.7rem]">© {new Date().getFullYear()} llull</span><span className="uppercase">Independent music</span></div>
         <details className="mt-4 max-w-lg text-sm text-muted">
-          <summary className={`${meta} flex min-h-11 w-fit cursor-pointer items-center gap-2 hover:text-lilac`}>Platform data <span aria-hidden="true">+</span></summary>
+          <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 font-mono text-xs font-medium uppercase tracking-[.12em] hover:text-lilac">Platform data <span aria-hidden="true">+</span></summary>
           <p>The catalogue and video list reflect the official profiles at launch. Live counts for YouTube subscribers and views, and Spotify listeners and streams, aren’t connected.</p>
           <div className="flex flex-wrap gap-x-4"><External href={spotify}>Spotify profile</External><External href={youtube}>YouTube channel</External></div>
         </details>
@@ -472,7 +471,7 @@ function VideoTile({ item, featured = false }: { item: Video; featured?: boolean
         className="absolute inset-0 block size-full object-cover duration-500 motion-safe:transition-transform group-hover:scale-[1.04]"
       />
       <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(0deg,#08070bea,transparent_74%)]" />
-      <span className={`${meta} absolute top-2 left-2 bg-ink/90 px-2 py-1.5 text-paper sm:top-4 sm:left-4`}>{featured ? "Latest upload" : item.label}</span>
+      <span className="absolute top-2 left-2 px-2 py-1.5 font-mono text-xs font-medium uppercase tracking-[.12em] text-paper sm:top-4 sm:left-4">{featured ? "Latest upload" : item.label}</span>
       <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
         <span className={`grid place-items-center rounded-full border border-white/75 bg-ink/80 text-white shadow-[0_8px_30px_#0008] transition-colors group-hover:border-signal group-hover:bg-signal ${featured ? "size-14 sm:size-16" : "size-12"}`}>
           <Icon name="play" size={featured ? 28 : 24} />
@@ -480,7 +479,6 @@ function VideoTile({ item, featured = false }: { item: Video; featured?: boolean
       </span>
       <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3 sm:p-5">
         <span className={`font-bold leading-none tracking-[-.055em] ${featured ? "text-2xl sm:text-4xl xl:text-6xl" : "text-xl sm:text-2xl xl:text-3xl"}`}>{item.title}</span>
-        <span className={`grid shrink-0 place-items-center rounded-full border border-white/75 bg-ink/70 text-white transition-colors group-hover:border-signal group-hover:bg-signal ${featured ? "size-12 sm:size-15" : "size-11"}`}><Icon name="play" size={24} /></span>
       </span>
     </button>
   )

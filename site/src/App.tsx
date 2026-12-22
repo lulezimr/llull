@@ -62,7 +62,7 @@ const waveTraces = [0, 1].map((layer) => Array.from({ length: 151 }, (_, i) => {
 }).join(" "))
 
 function Wordmark({ large = false }: { large?: boolean }) {
-  return <span aria-hidden="true" className="wordmark inline-flex items-center gap-3">
+  return <span aria-hidden="true" className={`wordmark ${large ? "wordmark--footer" : "wordmark--header"} inline-flex items-center gap-3`}>
     <span className={`wordmark__name leading-none font-bold tracking-[-.115em] ${large ? "wordmark__name--large text-5xl" : "wordmark__name--header text-[41px]"}`}>llull</span>
     <span className="wordmark__bars flex items-center gap-[3px] border-l border-line pl-2.5">
       {[7, 12, 17, 11, 14, 6].map((height, i) => <span key={i} className={`w-[2px] rounded-full motion-safe:animate-meter motion-paused:[animation-play-state:paused] ${i % 3 === 1 ? "bg-lilac" : "bg-signal"}`} style={{ height, animationDelay: `${-i * .27}s`, animationDuration: `${1.45 + (i % 3) * .36}s` }} />)}
@@ -272,7 +272,7 @@ function FigmaHomePage() {
         <div className={`${frame} relative`}>
           <div className="grid items-center gap-y-5 pt-7 pb-6 sm:grid-cols-[minmax(0,1.03fr)_minmax(0,1fr)] sm:gap-x-5 sm:py-10 lg:min-h-[clamp(540px,42vw,720px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-[clamp(1.75rem,3vw,3.5rem)] lg:pt-8 lg:pb-7 2xl:pt-10 2xl:pb-8">
             <div className="min-w-0 animate-open">
-              <div className={`${meta} mb-4 flex flex-wrap items-center gap-2 text-lilac lg:mb-7 lg:gap-3`}><span className="size-2 animate-beacon bg-signal shadow-[0_0_10px_#6c4fef] motion-paused:[animation-play-state:paused]" /> llull<span className="text-muted">/</span> Independent music</div>
+              <div className={`${meta} hero-brand mb-4 flex flex-wrap items-center gap-2 text-lilac lg:mb-7 lg:gap-3`}><span className="size-2 animate-beacon bg-signal shadow-[0_0_10px_#6c4fef] motion-paused:[animation-play-state:paused]" /> <span className="normal-case">llull</span><span className="text-muted">/</span> Independent music</div>
               <h1 id="hero-title" className="mobile-heading--hero text-[clamp(3.2rem,11.1vw,5.25rem)] font-bold leading-[.87] tracking-[-.088em] text-white sm:text-[clamp(3.35rem,7.9vw,8.9rem)]">Noise with<br />a pulse<span className="text-signal">.</span></h1>
               <Signal className="mt-3 h-8 w-full max-w-[355px] text-lilac sm:mt-5 sm:h-10" />
               <p className="mt-2 max-w-[26rem] text-base leading-relaxed text-[#d0cbd6] lg:text-xl">Alternative rock & grunge by llull.<br className="hidden sm:block" /> Written, recorded and produced independently.</p>
@@ -284,7 +284,7 @@ function FigmaHomePage() {
             <Vinyl />
           </div>
           <div className={`${meta} flex min-h-16 flex-wrap items-center justify-between gap-x-4 border-t border-[#74688385] py-2 text-muted lg:min-h-[60px]`}>
-            <span className="flex items-center gap-2 text-paper"><span aria-hidden="true" className="text-lilac">+</span> Prishtina, Kosovo</span>
+            <span className="hero-location flex items-center gap-2 text-paper"><span aria-hidden="true" className="text-lilac">+</span> Prishtina, Kosovo</span>
             <button type="button" aria-pressed={motionPaused} onClick={() => setMotionPaused(!motionPaused)} className="inline-flex min-h-11 cursor-pointer items-center gap-2 py-2 hover:text-lilac motion-reduce:hidden"><Icon name={motionPaused ? "play" : "pause"} size={16} /> Pause motion</button>
           </div>
         </div>

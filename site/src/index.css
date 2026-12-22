@@ -756,3 +756,86 @@
   object-fit: contain;
   object-position: center;
 }
+
+@media (max-width: 767px) {
+  .music-site .wordmark {
+    gap: 0.55rem;
+  }
+
+  .music-site .wordmark__bars {
+    gap: 2px;
+    padding-left: 0.55rem;
+  }
+
+  .music-site .wordmark__name--header {
+    font-size: 2.3rem;
+  }
+
+  .music-site .wordmark__name--large {
+    font-size: 2.7rem;
+  }
+
+  .music-site .mobile-nav-link {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 639px) {
+  .music-site .mobile-heading {
+    font-size: clamp(2.55rem, 7.2vw, 3.5rem);
+  }
+
+  .music-site .mobile-heading--hero {
+    font-size: clamp(2.88rem, 9.99vw, 4.725rem);
+  }
+
+  .music-site .mobile-heading--feature {
+    font-size: clamp(2.65rem, 5.7vw, 2.9rem);
+  }
+
+  .music-site .mobile-heading--dialog {
+    font-size: 1.95rem;
+  }
+
+  .music-site .mobile-item-title {
+    font-size: 1.08rem;
+  }
+
+  .music-site .mobile-item-title--featured {
+    font-size: 1.3rem;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 767px) {
+  .music-site .mobile-heading {
+    font-size: clamp(2.7rem, 7.38vw, 7.92rem);
+  }
+
+  .music-site .mobile-heading--hero {
+    font-size: clamp(3.015rem, 7.11vw, 8.01rem);
+  }
+
+  .music-site .mobile-heading--feature {
+    font-size: clamp(2.7rem, 5.76vw, 6.66rem);
+  }
+
+  .music-site .mobile-heading--dialog {
+    font-size: 3.24rem;
+  }
+
+  .music-site .mobile-item-title {
+    font-size: 1.296rem;
+  }
+
+  .music-site .mobile-item-title--release {
+    font-size: 1.944rem;
+  }
+
+  .music-site .mobile-item-title--featured {
+    font-size: 1.944rem;
+  }
+}

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 
 @custom-variant motion-paused ([data-motion='paused'] &);
@@ -757,6 +757,73 @@
   object-position: center;
 }
 
+@keyframes audio-visualizer-pulse {
+  0%,
+  100% {
+    opacity: 0.68;
+    transform: scaleY(0.58);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.music-site .wordmark__name {
+  font-family: 'Inter', sans-serif;
+}
+
+.music-site .wordmark__name sup {
+  margin-left: 0.2rem;
+  font: 400 0.42em 'IBM Plex Mono', monospace;
+  letter-spacing: 0;
+  vertical-align: super;
+}
+
+.music-site .wordmark .audio-visualizer {
+  display: inline-flex;
+  height: 0.9rem;
+  gap: 0.13rem;
+  align-items: center;
+  color: #756cff;
+}
+
+.music-site .wordmark .audio-visualizer__bar {
+  display: block;
+  width: 2px;
+  min-height: 3px;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: center;
+  animation: audio-visualizer-pulse 1.35s ease-in-out infinite;
+}
+
+.music-site .wordmark .audio-visualizer__bar:nth-child(1) {
+  height: 0.34rem;
+  animation-delay: -0.32s;
+}
+
+.music-site .wordmark .audio-visualizer__bar:nth-child(2) {
+  height: 0.7rem;
+  animation-delay: -0.68s;
+}
+
+.music-site .wordmark .audio-visualizer__bar:nth-child(3) {
+  height: 0.48rem;
+  animation-delay: -0.17s;
+}
+
+.music-site .wordmark .audio-visualizer__bar:nth-child(4) {
+  height: 0.86rem;
+  animation-delay: -0.91s;
+}
+
+.music-site .wordmark .audio-visualizer__bar:nth-child(5) {
+  height: 0.4rem;
+  animation-delay: -0.49s;
+}
+
 @media (max-width: 767px) {
   .portfolio-page {
     --pad: clamp(1.1rem, 2.4vw, 2.6rem);
@@ -776,9 +843,9 @@
     transform-origin: left center;
   }
 
-  .music-site .wordmark__bars {
-    gap: 2px;
-    padding-left: 0.55rem;
+  .music-site .wordmark .audio-visualizer {
+    height: 0.75rem;
+    gap: 0.1rem;
   }
 
   .music-site .wordmark__name--header {
@@ -792,6 +859,10 @@
   .music-site .hero-brand,
   .music-site .hero-location {
     font-size: 0.78rem;
+  }
+
+  .music-site .hero-caption {
+    font-size: 0.75rem;
   }
 
   .music-site .mobile-nav-link {

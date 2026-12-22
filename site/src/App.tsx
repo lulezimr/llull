@@ -63,10 +63,8 @@ const waveTraces = [0, 1].map((layer) => Array.from({ length: 151 }, (_, i) => {
 
 function Wordmark({ large = false }: { large?: boolean }) {
   return <span aria-hidden="true" className={`wordmark ${large ? "wordmark--footer" : "wordmark--header"} inline-flex items-center gap-3`}>
-    <span className={`wordmark__name leading-none font-bold tracking-[-.115em] ${large ? "wordmark__name--large text-5xl" : "wordmark__name--header text-[41px]"}`}>llull</span>
-    <span className="wordmark__bars flex items-center gap-[3px] border-l border-line pl-2.5">
-      {[7, 12, 17, 11, 14, 6].map((height, i) => <span key={i} className={`w-[2px] rounded-full motion-safe:animate-meter motion-paused:[animation-play-state:paused] ${i % 3 === 1 ? "bg-lilac" : "bg-signal"}`} style={{ height, animationDelay: `${-i * .27}s`, animationDuration: `${1.45 + (i % 3) * .36}s` }} />)}
-    </span>
+    <span className={`wordmark__name leading-none font-bold tracking-[-.075em] ${large ? "wordmark__name--large text-5xl" : "wordmark__name--header text-[41px]"}`}>llull<sup>®</sup></span>
+    <AudioVisualizer />
   </span>
 }
 
@@ -121,7 +119,7 @@ function Vinyl() {
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full bg-[conic-gradient(from_32deg,#c0afff00_0deg,#c0afff12_22deg,#c9b9ff5c_37deg,#c9b9ff16_45deg,#a991ff00_67deg,#a991ff00_181deg,#a991ff23_218deg,#e0d6f941_233deg,#b7a0f200_269deg)] mask-[radial-gradient(circle_closest-side,transparent_32%,black_40%,black_96%,transparent_100%)] mix-blend-screen" />
       </div>
     </div>
-    <figcaption className={`${meta} mt-2 flex items-center justify-center gap-2 text-muted sm:mt-3`}>
+    <figcaption className={`${meta} hero-caption mt-2 flex items-center justify-center gap-2 text-muted sm:mt-3`}>
       <span aria-hidden="true" className="size-[5px] bg-lilac" /><span>01 / Fading Out Inside</span>
     </figcaption>
   </figure>

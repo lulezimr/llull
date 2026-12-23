@@ -3,6 +3,133 @@ import type { PointerEvent as ReactPointerEvent, ReactNode } from "react"
 import { lyrics, releases, spotify, subscribe, videos, youtube } from "./music"
 import type { Lyric, Release, Video } from "./music"
 import { visualIdentityProjects } from "./data/visualIdentityProjects"
+import { audioPlaybackPaused, audioPlaybackStarted, registerAudioPlayer } from "./audioPlayback"
+import type { AudioPlaybackHandle } from "./audioPlayback"
+
+type YouTubePlayer = {
+  destroy: () => void
+  getIframe: () => HTMLIFrameElement
+  pauseVideo: () => void
+  playVideo: () => void
+  stopVideo: () => void
+}
+
+type YouTubeApi = {
+  Player: new (element: HTMLElement, options: {
+    height: string
+    width: string
+    videoId?: string
+    playerVars: Record<string, string | number>
+    events: {
+      onReady: (event: { target: YouTubePlayer }) => void
+      onStateChange: (event: { data: number }) => void
+      onError: (event: { data: number }) => void
+    }
+  }) => YouTubePlayer
+  PlayerState: { ENDED: number; PAUSED: number; PLAYING: number }
+}
+
+type SpotifyController = {
+  addListener: (event: "playback_started" | "playback_update", callback: (event: { data: { isPaused?: boolean; isBuffering?: boolean } }) => void) => void
+  destroy: () => void
+  pause: () => void
+}
+
+type SpotifyIframeApi = {
+  createController: (
+    element: HTMLElement,
+    options: { url: string; width: string; height: string },
+    callback: (controller: SpotifyController) => void,
+  ) => void
+}
+
+declare global {
+  interface Window {
+    YT?: YouTubeApi
+    onYouTubeIframeAPIReady?: () => void
+    __llullSpotifyIframeApi?: SpotifyIframeApi
+    onSpotifyIframeApiReady?: (api: SpotifyIframeApi) => void
+  }
+}
+
+let youtubeApiPromise: Promise<YouTubeApi> | null = null
+let spotifyApiPromise: Promise<SpotifyIframeApi> | null = null
+
+function loadYouTubeApi() {
+  if (window.YT) return Promise.resolve(window.YT)
+  if (youtubeApiPromise) return youtubeApiPromise
+
+  youtubeApiPromise = new Promise<YouTubeApi>((resolve, reject) => {
+    let script = document.querySelector<HTMLScriptElement>('script[src="https://www.youtube.com/iframe_api"]')
+    script ??= document.createElement("script")
+    const previousReady = window.onYouTubeIframeAPIReady
+    const restoreReady = () => {
+      if (window.onYouTubeIframeAPIReady === handleReady) window.onYouTubeIframeAPIReady = previousReady
+    }
+    const handleReady = () => {
+      restoreReady()
+      const api = window.YT
+      if (api) resolve(api)
+      else {
+        youtubeApiPromise = null
+        reject(new Error("YouTube player API initialized without an API instance."))
+      }
+      previousReady?.()
+    }
+    const handleError = () => {
+      restoreReady()
+      youtubeApiPromise = null
+      script?.remove()
+      reject(new Error("YouTube player API failed to load."))
+    }
+
+    window.onYouTubeIframeAPIReady = handleReady
+    script.addEventListener("error", handleError, { once: true })
+    if (!script.src) {
+      script.src = "https://www.youtube.com/iframe_api"
+      script.async = true
+      document.head.appendChild(script)
+    }
+  })
+
+  return youtubeApiPromise
+}
+
+function loadSpotifyIframeApi() {
+  if (window.__llullSpotifyIframeApi) return Promise.resolve(window.__llullSpotifyIframeApi)
+  if (spotifyApiPromise) return spotifyApiPromise
+
+  spotifyApiPromise = new Promise<SpotifyIframeApi>((resolve, reject) => {
+    let script = document.querySelector<HTMLScriptElement>('script[src="https://open.spotify.com/embed/iframe-api/v1"]')
+    script ??= document.createElement("script")
+    const previousReady = window.onSpotifyIframeApiReady
+    const restoreReady = () => {
+      if (window.onSpotifyIframeApiReady === handleReady) window.onSpotifyIframeApiReady = previousReady
+    }
+    const handleReady = (api: SpotifyIframeApi) => {
+      restoreReady()
+      window.__llullSpotifyIframeApi = api
+      resolve(api)
+      previousReady?.(api)
+    }
+    const handleError = () => {
+      restoreReady()
+      spotifyApiPromise = null
+      script?.remove()
+      reject(new Error("Spotify iframe API failed to load."))
+    }
+
+    window.onSpotifyIframeApiReady = handleReady
+    script.addEventListener("error", handleError, { once: true })
+    if (!script.src) {
+      script.src = "https://open.spotify.com/embed/iframe-api/v1"
+      script.async = true
+      document.head.appendChild(script)
+    }
+  })
+
+  return spotifyApiPromise
+}
 
 const frame = "mx-auto w-full px-5 sm:px-9 lg:px-[4%]"
 const meta = "font-mono text-sm font-medium uppercase tracking-[.12em]"
@@ -69,6 +196,111 @@ function Wordmark({ large = false }: { large?: boolean }) {
 }
 
 function Vinyl() {
+  const [armDropped, setArmDropped] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [audioError, setAudioError] = useState("")
+  const playerMount = useRef<HTMLDivElement>(null)
+  const player = useRef<YouTubePlayer | null>(null)
+  const audioHandle = useRef<AudioPlaybackHandle>({ pause: () => player.current?.pauseVideo() })
+  const playWhenReady = useRef(false)
+  const armLanded = useRef(false)
+
+  useEffect(() => {
+    let disposed = false
+    const unregister = registerAudioPlayer(audioHandle.current)
+    void loadYouTubeApi().then((api) => {
+      const element = playerMount.current
+      if (!element || disposed || player.current) return
+      player.current = new api.Player(element, {
+        height: "200",
+        width: "200",
+        videoId: videos[4].id,
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          disablekb: 1,
+          playsinline: 1,
+          rel: 0,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: () => {
+            if (playWhenReady.current && armLanded.current) player.current?.playVideo()
+          },
+          onStateChange: ({ data }) => {
+            if (data === window.YT?.PlayerState.PLAYING) {
+              audioPlaybackStarted(audioHandle.current)
+              setPlaying(true)
+              setAudioError("")
+            } else if (data === window.YT?.PlayerState.PAUSED) {
+              audioPlaybackPaused(audioHandle.current)
+              playWhenReady.current = false
+              setPlaying(false)
+            } else if (data === window.YT?.PlayerState.ENDED) {
+              audioPlaybackPaused(audioHandle.current)
+              playWhenReady.current = false
+              armLanded.current = false
+              setPlaying(false)
+              setArmDropped(false)
+            }
+          },
+          onError: () => {
+            audioPlaybackPaused(audioHandle.current)
+            playWhenReady.current = false
+            armLanded.current = false
+            setPlaying(false)
+            setArmDropped(false)
+            setAudioError("I Remain could not be played. Try again in a moment.")
+          },
+        },
+      })
+    }).catch(() => {
+      if (disposed) return
+      playWhenReady.current = false
+      armLanded.current = false
+      setPlaying(false)
+      setArmDropped(false)
+      setAudioError("The I Remain player could not be loaded.")
+    })
+
+    return () => {
+      disposed = true
+      unregister()
+      player.current?.destroy()
+      player.current = null
+    }
+  }, [])
+
+  const dropNeedle = () => {
+    playWhenReady.current = true
+    armLanded.current = false
+    setArmDropped(true)
+    setPlaying(true)
+    setAudioError("")
+  }
+
+  const resumePlayback = () => {
+    playWhenReady.current = true
+    setPlaying(true)
+    if (armLanded.current) player.current?.playVideo()
+  }
+
+  const pausePlayback = () => {
+    playWhenReady.current = false
+    audioPlaybackPaused(audioHandle.current)
+    player.current?.pauseVideo()
+    setPlaying(false)
+  }
+
+  const stopPlayback = () => {
+    playWhenReady.current = false
+    armLanded.current = false
+    audioPlaybackPaused(audioHandle.current)
+    player.current?.stopVideo()
+    setPlaying(false)
+    setArmDropped(false)
+  }
+
   return <figure className="relative mx-auto w-full min-w-0 sm:max-w-[425px] lg:mx-0 lg:max-w-[clamp(480px,39vw,680px)] lg:justify-self-end xl:mr-[2vw] 2xl:mr-[3vw]">
     <div className="relative isolate mx-auto aspect-square w-[min(100%,270px)] sm:w-full">
       <span aria-hidden="true" className="absolute inset-[4%] rounded-full bg-[#5940bf]/40 blur-3xl" />
@@ -78,7 +310,7 @@ function Vinyl() {
         <path d="M16 55V16h39m430 0h39v39m0 430v39h-39m-430 0H16v-39M270 0v17m0 506v17M0 270h17m506 0h17" stroke="currentColor" strokeOpacity=".44" />
       </svg>
       <div className="absolute inset-[5%] rounded-full shadow-[0_18px_40px_#000b,0_0_0_1px_#7561b089]">
-        <div className="absolute inset-0 rounded-full motion-safe:animate-platter motion-paused:[animation-play-state:paused]">
+        <div className="vinyl-platter absolute inset-0 rounded-full">
           <svg aria-hidden="true" viewBox="0 0 500 500" className="block size-full overflow-visible">
             <defs>
               <radialGradient id="vinyl-press">
@@ -94,34 +326,82 @@ function Vinyl() {
                 <stop offset=".46" stopColor="#785bf5" />
                 <stop offset="1" stopColor="#5136b9" />
               </linearGradient>
-              <pattern id="vinyl-paper" patternUnits="userSpaceOnUse" width="4" height="4">
-                <circle cx="1" cy="1" r=".45" fill="#fff" opacity=".32" />
-                <circle cx="2.5" cy="3.2" r=".6" fill="#140c31" opacity=".32" />
-              </pattern>
             </defs>
             <circle cx="250" cy="250" r="249" fill="url(#vinyl-press)" />
             {Array.from({ length: 77 }, (_, i) => <circle key={i} cx="250" cy="250" r={86 + i * 2.08} fill="none" stroke={i % 4 === 0 ? "#9a88bc" : "#07060a"} strokeWidth={i % 6 === 0 ? "1.25" : ".7"} strokeOpacity={i % 4 === 0 ? ".31" : ".7"} />)}
             {[102, 154, 199, 240].map((radius, i) => <circle key={radius} cx="250" cy="250" r={radius} fill="none" stroke="#c3b2ec" strokeOpacity=".22" strokeWidth={i === 3 ? 2 : 1} strokeDasharray={`${105 + i * 23} ${19 + i * 17} ${12 + i * 4} 730`} transform={`rotate(${36 + i * 73} 250 250)`} />)}
             <circle cx="250" cy="250" r="245" fill="none" stroke="#a489cc" strokeOpacity=".32" />
             <circle cx="250" cy="250" r="79" fill="url(#vinyl-label)" stroke="#ad98ff" strokeWidth="1.3" />
-            <circle cx="250" cy="250" r="78" fill="url(#vinyl-paper)" />
-            <circle cx="250" cy="250" r="71" fill="none" stroke="#23134b" strokeDasharray="1 3" opacity=".76" />
-            <path d="M196 263h108m-83-47h58" stroke="#221344" strokeOpacity=".55" />
-            <text x="250" y="210" textAnchor="middle" className="fill-[#1a112d] font-mono text-[9px] font-semibold tracking-[.18em]">DIGITAL SLEEVE</text>
-            <text x="250" y="249" textAnchor="middle" className="fill-[#120c21] font-sans text-[47px] font-bold tracking-[-.11em]">llull</text>
             <circle cx="250" cy="263" r="6" fill="#110d17" />
             <circle cx="249" cy="261.5" r="1.7" fill="#b5a0eb" opacity=".7" />
-            <text x="250" y="285" textAnchor="middle" className="fill-[#160b2e] font-mono text-[9px] font-semibold tracking-[.07em]">FADING OUT INSIDE</text>
-            <text x="250" y="300" textAnchor="middle" className="fill-[#160b2e] font-mono text-[8px] font-semibold tracking-[.13em]">01 / llull</text>
             <path d="M237 63h26m-20-5h14m-10-5h6" stroke="#b6a4e3" opacity=".41" />
           </svg>
         </div>
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full bg-[conic-gradient(from_32deg,#c0afff00_0deg,#c0afff12_22deg,#c9b9ff5c_37deg,#c9b9ff16_45deg,#a991ff00_67deg,#a991ff00_181deg,#a991ff23_218deg,#e0d6f941_233deg,#b7a0f200_269deg)] mask-[radial-gradient(circle_closest-side,transparent_32%,black_40%,black_96%,transparent_100%)] mix-blend-screen" />
       </div>
+      <svg aria-hidden="true" viewBox="0 0 540 540" className="pointer-events-none absolute inset-0 size-full overflow-visible">
+        <defs>
+          <linearGradient id="tonearm-metal" x1="0" x2="1" y1="0" y2="1">
+            <stop stopColor="#b8b4ad" />
+            <stop offset=".22" stopColor="#f2eee5" />
+            <stop offset=".48" stopColor="#e6e1d8" />
+            <stop offset=".7" stopColor="#fffdf5" />
+            <stop offset="1" stopColor="#aaa69f" />
+          </linearGradient>
+          <linearGradient id="tonearm-head" x1="0" x2="1" y1="0" y2="1">
+            <stop stopColor="#f4f0e7" />
+            <stop offset=".48" stopColor="#e4dfd6" />
+            <stop offset="1" stopColor="#c6c1b9" />
+          </linearGradient>
+        </defs>
+        <g
+          className="tonearm"
+          style={{ transform: `rotate(${armDropped ? 0 : -28}deg)` }}
+          onTransitionEnd={(event) => {
+            if (event.target !== event.currentTarget || event.propertyName !== "transform") return
+            armLanded.current = armDropped
+            if (armDropped && playWhenReady.current) player.current?.playVideo()
+          }}
+        >
+          <g transform="translate(480 72)">
+            <path d="M1 30 -25 224 -91 278" transform="translate(2 4)" fill="none" stroke="#09090b" strokeOpacity=".58" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M1 30 -25 224 -91 278" fill="none" stroke="#77736d" strokeWidth="13.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M1 30 -25 224 -91 278" fill="none" stroke="url(#tonearm-metal)" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M-1 32 -27 223 -93 276" fill="none" stroke="#fffdf7" strokeOpacity=".72" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <g className="tonearm-stylus" style={{ transform: `translateY(${armDropped ? 3 : 0}px)`, transitionDelay: armDropped ? "760ms" : "0ms" }}>
+              <path d="m-91 268 13 12-26 36q-4 5-9 1l-14-12q-4-4 0-8l28-28q4-4 8-1Z" transform="translate(2 3)" fill="#09090b" opacity=".58" />
+              <path d="m-91 268 13 12-26 36q-4 5-9 1l-14-12q-4-4 0-8l28-28q4-4 8-1Z" fill="url(#tonearm-head)" stroke="#f4f0e7" strokeOpacity=".8" strokeWidth="1" />
+              <path d="m-91 268 13 12-26 36" fill="none" stroke="#fffdf6" strokeOpacity=".8" strokeWidth="1.4" strokeLinecap="round" />
+              <path d="M-111 312 -120 324" fill="none" stroke="#5c5955" strokeWidth="3" strokeLinecap="round" />
+              <path d="M-118 322 -123 328" fill="none" stroke="#f4f0e7" strokeWidth="1.5" strokeLinecap="round" />
+            </g>
+            <g className="tonearm-pivot">
+              <circle r="34" fill="#33312e" />
+              <circle r="12.3" fill="#9c978f" />
+            </g>
+          </g>
+        </g>
+      </svg>
     </div>
     <figcaption className={`${meta} hero-caption mt-2 flex items-center justify-center gap-2 text-muted sm:mt-3`}>
-      <span aria-hidden="true" className="size-[5px] bg-lilac" /><span>01 / Fading Out Inside</span>
+      <span aria-hidden="true" className="size-[5px] bg-lilac" /><span>01 / I Remain</span>
     </figcaption>
+    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+      {!armDropped ? (
+        <button type="button" onClick={dropNeedle} className={`${outline} min-h-11 cursor-pointer border-[#5c5367] bg-[#141217]/80 hover:bg-[#211b2a]`}>
+          <Icon name="play" size={16} /> Drop the needle
+        </button>
+      ) : (
+        <>
+          <button type="button" onClick={playing ? pausePlayback : resumePlayback} className={`${outline} min-h-11 cursor-pointer border-[#5c5367] bg-[#141217]/80 hover:bg-[#211b2a]`}>
+            <Icon name={playing ? "pause" : "play"} size={16} /> {playing ? "Pause" : "Resume"}
+          </button>
+          <button type="button" onClick={stopPlayback} className={`${textLink} min-h-11 cursor-pointer px-3 text-muted`}>Stop</button>
+        </>
+      )}
+    </div>
+    {audioError && <p role="status" className="mt-2 text-center font-mono text-xs text-[#e2a8b7]">{audioError}</p>}
+    <div ref={playerMount} className="vinyl-player" aria-hidden="true" />
   </figure>
 }
 
@@ -134,32 +414,117 @@ function dateLabel(date: string) {
 }
 const spotifyAlbum = (release: Release) => `https://open.spotify.com/album/${release.album}`
 const youtubeWatch = (video: Video) => `https://www.youtube.com/watch?v=${video.id}`
-const youtubeEmbedUrl = (videoId: string) => {
-  const origin =
-    typeof window !== "undefined" && window.location.origin !== "null"
-      ? window.location.origin
-      : ""
-  const params = new URLSearchParams({
-    autoplay: "1",
-    playsinline: "1",
-    rel: "0",
-    enablejsapi: "1",
-  })
-  if (origin) params.set("origin", origin)
-  if (typeof window !== "undefined") {
-    params.set("widget_referrer", window.location.href)
-  }
-  return `https://www.youtube.com/embed/${videoId}?${params.toString()}`
-}
 const number = (index: number) => String(index + 1).padStart(2, "0")
 
+function YouTubeEmbed({ videoId, title, className }: { videoId: string; title: string; className: string }) {
+  const mount = useRef<HTMLDivElement>(null)
+  const player = useRef<YouTubePlayer | null>(null)
+  const audioHandle = useRef<AudioPlaybackHandle>({ pause: () => player.current?.pauseVideo() })
+  const [loadError, setLoadError] = useState(false)
+
+  useEffect(() => {
+    let disposed = false
+    const unregister = registerAudioPlayer(audioHandle.current)
+    void loadYouTubeApi().then((api) => {
+      const element = mount.current
+      if (!element || disposed) return
+
+      player.current = new api.Player(element, {
+        height: "100%",
+        width: "100%",
+        videoId,
+        playerVars: {
+          autoplay: 1,
+          playsinline: 1,
+          rel: 0,
+          enablejsapi: 1,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: ({ target }) => {
+            const iframe = target.getIframe()
+            iframe.title = title
+            iframe.className = "block size-full"
+            iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            iframe.allowFullscreen = true
+          },
+          onStateChange: ({ data }) => {
+            if (data === window.YT?.PlayerState.PLAYING) audioPlaybackStarted(audioHandle.current)
+            else if (data === window.YT?.PlayerState.PAUSED || data === window.YT?.PlayerState.ENDED) audioPlaybackPaused(audioHandle.current)
+          },
+          onError: () => {
+            audioPlaybackPaused(audioHandle.current)
+            setLoadError(true)
+          },
+        },
+      })
+    }).catch(() => {
+      if (!disposed) setLoadError(true)
+    })
+
+    return () => {
+      disposed = true
+      unregister()
+      player.current?.destroy()
+      player.current = null
+    }
+  }, [title, videoId])
+
+  return <div className={className}>
+    <div ref={mount} className="size-full bg-black" />
+    {loadError && <span role="status" className="sr-only">The video player could not be loaded.</span>}
+  </div>
+}
+
 function SpotifyPlayer({ item }: { item: Release }) {
+  const mount = useRef<HTMLDivElement>(null)
+  const controller = useRef<SpotifyController | null>(null)
+  const audioHandle = useRef<AudioPlaybackHandle>({ pause: () => controller.current?.pause() })
+  const [loadError, setLoadError] = useState(false)
+
+  useEffect(() => {
+    let disposed = false
+    const unregister = registerAudioPlayer(audioHandle.current)
+    void loadSpotifyIframeApi().then((api) => {
+      const element = mount.current
+      if (!element || disposed) return
+
+      api.createController(element, {
+        url: `https://open.spotify.com/embed/track/${item.track}?theme=0`,
+        width: "100%",
+        height: "152",
+      }, (createdController) => {
+        if (disposed) {
+          createdController.destroy()
+          return
+        }
+        controller.current = createdController
+        createdController.addListener("playback_started", () => audioPlaybackStarted(audioHandle.current))
+        createdController.addListener("playback_update", ({ data }) => {
+          if (data.isPaused) audioPlaybackPaused(audioHandle.current)
+          else if (!data.isBuffering) audioPlaybackStarted(audioHandle.current)
+        })
+      })
+    }).catch(() => {
+      if (!disposed) setLoadError(true)
+    })
+
+    return () => {
+      disposed = true
+      unregister()
+      controller.current?.pause()
+      controller.current?.destroy()
+      controller.current = null
+    }
+  }, [item.track])
+
   return <div className="min-w-0 border border-line bg-[#141217]">
     <div className="flex min-h-11 items-center justify-between gap-3 px-3">
       <span className={`${meta} text-muted`}>Spotify player</span>
       <Signal className="h-7 w-24 shrink-0 text-lilac sm:w-36" />
     </div>
-    <iframe className="block h-[152px] w-full bg-[#19171c]" title={`Spotify player: ${item.title}`} src={`https://open.spotify.com/embed/track/${item.track}?theme=0`} loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
+    <div ref={mount} role="group" aria-label={`Spotify player: ${item.title}`} className="block h-[152px] w-full bg-[#19171c]" />
+    {loadError && <p role="status" className="px-3 py-2 font-mono text-xs text-[#e2a8b7]">The Spotify player could not be loaded.</p>}
   </div>
 }
 
@@ -213,7 +578,7 @@ function Detail({ view, onClose, setView }: { view: View; onClose: () => void; s
         </div>
       })()}
       {view.kind === "video" && <>
-        <iframe key={view.item.id} className="aspect-video w-full bg-black" title={`Official video: ${title}`} src={youtubeEmbedUrl(view.item.id)} referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+        <YouTubeEmbed key={view.item.id} className="aspect-video w-full bg-black" title={`Official video: ${title}`} videoId={view.item.id} />
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5">
           <p className={`${meta} text-muted`}>{dateLabel(view.item.date)}</p>
           <External href={youtubeWatch(view.item)}>Watch on YouTube</External>
@@ -429,14 +794,11 @@ function VideoTile({ item, featured = false }: { item: Video; featured?: boolean
   if (playing) {
     return (
       <div className={`relative aspect-video w-full overflow-hidden border border-line bg-black ${featured ? "lg:aspect-auto lg:self-stretch" : ""}`}>
-        <iframe
+        <YouTubeEmbed
           key={item.id}
           className="absolute inset-0 size-full"
           title={`Official video: ${item.title}`}
-          src={youtubeEmbedUrl(item.id)}
-          referrerPolicy="strict-origin-when-cross-origin"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
+          videoId={item.id}
         />
         <button
           type="button"
@@ -496,11 +858,11 @@ function Arrow({ down = false }: { down?: boolean }) {
 function AudioVisualizer() {
   return (
     <span className="audio-visualizer" aria-hidden="true">
-      <span className="audio-visualizer__bar" />
-      <span className="audio-visualizer__bar" />
-      <span className="audio-visualizer__bar" />
-      <span className="audio-visualizer__bar" />
-      <span className="audio-visualizer__bar" />
+      <span className="audio-visualizer__bar motion-paused:[animation-play-state:paused]" />
+      <span className="audio-visualizer__bar motion-paused:[animation-play-state:paused]" />
+      <span className="audio-visualizer__bar motion-paused:[animation-play-state:paused]" />
+      <span className="audio-visualizer__bar motion-paused:[animation-play-state:paused]" />
+      <span className="audio-visualizer__bar motion-paused:[animation-play-state:paused]" />
     </span>
   )
 }

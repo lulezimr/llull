@@ -32,6 +32,35 @@
   to { transform: rotate(1turn); }
 }
 
+.vinyl-platter {
+  animation: platter 8s linear infinite;
+}
+
+.music-site[data-motion='paused'] .vinyl-platter {
+  animation-play-state: paused;
+}
+
+.tonearm {
+  transform-box: view-box;
+  transform-origin: 88.89% 13.33%;
+  transition: transform 1.15s cubic-bezier(0.22, 0.75, 0.22, 1);
+}
+
+.tonearm-stylus {
+  transition: transform 350ms ease;
+}
+
+.vinyl-player {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200px;
+  height: 200px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 @keyframes wave {
   0%, 100% { transform: translateX(0) scaleY(.72); }
   34% { transform: translateX(4%) scaleY(1.14); }
@@ -70,6 +99,11 @@
       animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
+    }
+
+    .music-site .vinyl-platter {
+      animation-duration: 8s !important;
+      animation-iteration-count: infinite !important;
     }
   }
 }

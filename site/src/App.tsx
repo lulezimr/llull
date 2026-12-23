@@ -326,12 +326,17 @@ function Vinyl() {
                 <stop offset=".46" stopColor="#785bf5" />
                 <stop offset="1" stopColor="#5136b9" />
               </linearGradient>
+              <clipPath id="vinyl-label-clip" clipPathUnits="userSpaceOnUse">
+                <circle cx="250" cy="250" r="79" />
+              </clipPath>
             </defs>
             <circle cx="250" cy="250" r="249" fill="url(#vinyl-press)" />
             {Array.from({ length: 77 }, (_, i) => <circle key={i} cx="250" cy="250" r={86 + i * 2.08} fill="none" stroke={i % 4 === 0 ? "#9a88bc" : "#07060a"} strokeWidth={i % 6 === 0 ? "1.25" : ".7"} strokeOpacity={i % 4 === 0 ? ".31" : ".7"} />)}
             {[102, 154, 199, 240].map((radius, i) => <circle key={radius} cx="250" cy="250" r={radius} fill="none" stroke="#c3b2ec" strokeOpacity=".22" strokeWidth={i === 3 ? 2 : 1} strokeDasharray={`${105 + i * 23} ${19 + i * 17} ${12 + i * 4} 730`} transform={`rotate(${36 + i * 73} 250 250)`} />)}
             <circle cx="250" cy="250" r="245" fill="none" stroke="#a489cc" strokeOpacity=".32" />
             <circle cx="250" cy="250" r="79" fill="url(#vinyl-label)" stroke="#ad98ff" strokeWidth="1.3" />
+            <image href="/media/vinyl-center-artwork.jpg" x="171" y="171" width="158" height="158" preserveAspectRatio="xMidYMid slice" clipPath="url(#vinyl-label-clip)" />
+            <circle cx="250" cy="250" r="79" fill="none" stroke="#ad98ff" strokeWidth="1.3" />
             <circle cx="250" cy="263" r="6" fill="#110d17" />
             <circle cx="249" cy="261.5" r="1.7" fill="#b5a0eb" opacity=".7" />
             <path d="M237 63h26m-20-5h14m-10-5h6" stroke="#b6a4e3" opacity=".41" />
@@ -490,7 +495,7 @@ function SpotifyPlayer({ item }: { item: Release }) {
       if (!element || disposed) return
 
       api.createController(element, {
-        url: `https://open.spotify.com/embed/track/${item.track}?theme=0`,
+        url: `https://open.spotify.com/track/${item.track}?theme=0`,
         width: "100%",
         height: "152",
       }, (createdController) => {
@@ -639,9 +644,9 @@ function FigmaHomePage() {
               <h1 id="hero-title" className="mobile-heading--hero text-[clamp(3.2rem,11.1vw,5.25rem)] font-bold leading-[.87] tracking-[-.088em] text-white sm:text-[clamp(3.35rem,7.9vw,8.9rem)]">Noise with<br />a pulse<span className="text-signal">.</span></h1>
               <Signal className="mt-3 h-8 w-full max-w-[355px] text-lilac sm:mt-5 sm:h-10" />
               <p className="mt-2 max-w-[26rem] text-base leading-relaxed text-[#d0cbd6] lg:text-xl">Alternative rock & grunge by llull.<br className="hidden sm:block" /> Written, recorded and produced independently.</p>
-              <div className="mt-5 flex flex-wrap gap-2 lg:mt-7 lg:gap-3">
-                <a href="#latest" className={solid}><Icon name="play" size={20} /> Latest release</a>
-                <a href="#music" className={`${outline} border-[#5c5367] bg-ink/55`}>Explore music <Icon name="down" size={16} /></a>
+              <div className="mt-5 grid grid-cols-2 gap-2 md:flex md:flex-wrap lg:mt-7 lg:gap-3">
+                <a href="#latest" className={`${solid} w-full min-w-0 text-center !gap-1 !px-1.5 md:w-auto md:!gap-4 md:!px-5`}><Icon name="play" size={20} /> Latest release</a>
+                <a href="#music" className={`${outline} w-full min-w-0 text-center !gap-1 !px-1.5 md:w-auto md:!gap-3 md:!px-4 border-[#5c5367] bg-ink/55`}>Explore music <Icon name="down" size={16} /></a>
               </div>
             </div>
             <Vinyl />

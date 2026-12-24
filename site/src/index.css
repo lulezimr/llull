@@ -1051,28 +1051,41 @@
 }
 
 @media (max-width: 639px) {
+  .music-site {
+    --text-xs: 0.68rem;
+    --text-sm: 0.8rem;
+    --text-base: 0.92rem;
+    --text-lg: 1.03rem;
+    --text-xl: 1.14rem;
+    --text-2xl: 1.37rem;
+    --text-3xl: 1.71rem;
+    --text-4xl: 2.05rem;
+    --text-5xl: 2.74rem;
+    --text-6xl: 3.42rem;
+  }
+
   .music-site .mobile-heading {
-    font-size: clamp(2.55rem, 7.2vw, 3.5rem);
+    font-size: clamp(2.43rem, 6.84vw, 3.33rem);
   }
 
   .music-site .mobile-heading--hero {
-    font-size: clamp(2.88rem, 9.99vw, 4.725rem);
+    font-size: clamp(2.74rem, 9.5vw, 4.5rem);
   }
 
   .music-site .mobile-heading--feature {
-    font-size: clamp(2.65rem, 5.7vw, 2.9rem);
+    font-size: clamp(2.52rem, 5.42vw, 2.76rem);
   }
 
   .music-site .mobile-heading--dialog {
-    font-size: 1.95rem;
+    font-size: 1.85rem;
   }
 
   .music-site .mobile-item-title {
-    font-size: 1.08rem;
+    font-size: 1.03rem;
   }
 
   .music-site .mobile-item-title--featured {
-    font-size: 1.3rem;
+    font-size: 1.24rem;
   }
 }
 

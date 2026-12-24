@@ -16,6 +16,12 @@ export type Video = (typeof videos)[number]
 
 export const releases = [
   {
+    key: "a-dried-up-sea", title: "A Dried-up Sea", type: "Single", date: "2026-12-01", duration: "2:32",
+    album: "03KTd8LJ2kzYgSfpL87pyS", track: "3Sj8ja49nUekzPdbrTmKEc", video: videos[0],
+    description: "A single by llull, released December 1, 2026.",
+    spotifyUrl: "https://open.spotify.com/track/3Sj8ja49nUekzPdbrTmKEc",
+  },
+  {
     key: "fading", title: "Fading Out Inside", type: "Single", date: "2026-09-01", duration: "3:25",
     album: "0AnMpU0drw9ch5p8ygzRTe", track: "1sf9Ohbp5N7x5k1irhQYF1", video: videos[1],
     description: "An alternative rock / grunge song about emotional exhaustion and the feeling of slowly losing yourself.",

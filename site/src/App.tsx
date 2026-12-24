@@ -138,7 +138,11 @@ const textLink = "inline-flex min-h-11 items-center gap-2 font-mono text-sm uppe
 const outline = "inline-flex min-h-12 items-center justify-center gap-3 border border-line px-4 font-mono text-sm uppercase tracking-wide transition-colors hover:border-lilac hover:text-lilac"
 const solid = "inline-flex min-h-12 items-center justify-center gap-4 bg-signal px-5 font-mono text-sm font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[#5940d7]"
 const nav = [["Music", "music"], ["Videos", "videos"], ["Visuals", "visuals"], ["Lyrics", "lyrics"], ["About", "about"]]
-const latest = releases[0]
+const latest = (() => {
+  const release = releases.find((item) => item.key === "fading")
+  if (!release) throw new Error("Featured release 'fading' not found")
+  return release
+})()
 const archive = [
   { title: "Studio session", kind: "Recording photograph", image: "studio.webp" },
   { title: "Fading Out Inside", kind: "Single artwork", image: "fading.jpg" },
@@ -417,7 +421,7 @@ function SectionTag({ number, children }: { number: string; children: ReactNode 
 function dateLabel(date: string) {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date))
 }
-const spotifyAlbum = (release: Release) => `https://open.spotify.com/album/${release.album}`
+const spotifyLink = (release: Release) => release.spotifyUrl ?? `https://open.spotify.com/album/${release.album}`
 const youtubeWatch = (video: Video) => `https://www.youtube.com/watch?v=${video.id}`
 const number = (index: number) => String(index + 1).padStart(2, "0")
 
@@ -495,7 +499,7 @@ function SpotifyPlayer({ item }: { item: Release }) {
       if (!element || disposed) return
 
       api.createController(element, {
-        url: `https://open.spotify.com/track/${item.track}?theme=0`,
+        url: item.spotifyUrl ?? `https://open.spotify.com/track/${item.track}?theme=0`,
         width: "100%",
         height: "152",
       }, (createdController) => {
@@ -570,7 +574,7 @@ function Detail({ view, onClose, setView }: { view: View; onClose: () => void; s
             <p className={`${meta} text-lilac`}>{item.type} / {dateLabel(item.date)} / {item.duration}</p>
             <p className="text-lg text-muted">{item.description}</p>
             <SpotifyPlayer item={item} />
-            <External href={spotifyAlbum(item)} className={outline}>Open in Spotify</External>
+            <External href={spotifyLink(item)} className={outline}>Open in Spotify</External>
             <div className="border-t border-line pt-4">
               <h3 className={`${meta} mb-2 text-lilac`}>Recording credits</h3>
               <p className="text-muted">Lyrics, vocals, production and mastering: llull. Guitars and bass recorded using a Steinberg UR22C.</p>
@@ -645,8 +649,8 @@ function FigmaHomePage() {
               <Signal className="mt-3 h-8 w-full max-w-[355px] text-lilac sm:mt-5 sm:h-10" />
               <p className="mt-2 max-w-[26rem] text-base leading-relaxed text-[#d0cbd6] lg:text-xl">Alternative rock & grunge by llull.<br className="hidden sm:block" /> Written, recorded and produced independently.</p>
               <div className="mt-5 grid grid-cols-2 gap-2 md:flex md:flex-wrap lg:mt-7 lg:gap-3">
-                <a href="#latest" className={`${solid} w-full min-w-0 text-center !gap-1 !px-1.5 md:w-auto md:!gap-4 md:!px-5`}><Icon name="play" size={20} /> Latest release</a>
-                <a href="#music" className={`${outline} w-full min-w-0 text-center !gap-1 !px-1.5 md:w-auto md:!gap-3 md:!px-4 border-[#5c5367] bg-ink/55`}>Explore music <Icon name="down" size={16} /></a>
+                <a href="#latest" className={`${solid} w-full min-w-0 text-center !gap-1 !px-1.5 max-[359px]:text-[.75rem] max-[359px]:whitespace-nowrap md:w-auto md:!gap-4 md:!px-5`}><Icon name="play" size={20} /> Latest release</a>
+                <a href="#music" className={`${outline} w-full min-w-0 text-center !gap-1 !px-1.5 max-[359px]:text-[.75rem] max-[359px]:whitespace-nowrap md:w-auto md:!gap-3 md:!px-4 border-[#5c5367] bg-ink/55`}>Explore music <Icon name="down" size={16} /></a>
               </div>
             </div>
             <Vinyl />
@@ -675,7 +679,7 @@ function FigmaHomePage() {
               <p className="mt-5 max-w-[34rem] text-lg leading-relaxed text-muted">{latest.description}</p>
               <div className="mt-6 max-w-[40rem]"><SpotifyPlayer item={latest} /></div>
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
-                <External href={spotifyAlbum(latest)} className={outline}><Icon name="spotify" /> Listen on Spotify</External>
+                <External href={spotifyLink(latest)} className={outline}><Icon name="spotify" /> Listen on Spotify</External>
                 <button type="button" onClick={() => setView({ kind: "release", item: latest })} className={`${textLink} cursor-pointer`}>Release notes <Icon name="right" size={16} /></button>
               </div>
             </div>
@@ -700,7 +704,7 @@ function FigmaHomePage() {
               </span>
               <span className={`${meta} hidden text-muted lg:inline`}>{dateLabel(item.date)}</span>
             </button>
-            <a href={spotifyAlbum(item)} target="_blank" rel="noreferrer" aria-label={`Listen to ${item.title} on Spotify`} className="mr-2 grid size-11 place-items-center border border-line text-lilac hover:border-lilac sm:mr-4"><Icon name="up" /></a>
+            <a href={spotifyLink(item)} target="_blank" rel="noreferrer" aria-label={`Listen to ${item.title} on Spotify`} className="mr-2 grid size-11 place-items-center border border-line text-lilac hover:border-lilac sm:mr-4"><Icon name="up" /></a>
           </article>)}
         </div>
       </section>

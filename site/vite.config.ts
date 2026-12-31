@@ -15,7 +15,7 @@ const siteConfiguration = {
     icon: '/favicon.svg',
   },
   openGraph: {
-    image: 'https://llullin.com/media/portrait.jpg',
+    image: 'https://llullin.com/media/llull-social-preview.jpg',
   },
   accessibility: {
     addBypassLinks: false,
